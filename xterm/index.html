@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="xterm.css">
+<style>
+  :root { --bg:transparent; --fg:#d4d4d4; --hot:#aeafad; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:var(--bg);
+               text-spacing-trim:space-all; }                  /* 不讓瀏覽器自動擠壓全形標點，xterm 量字寬才會準，每行才對得齊 */
+  #terminal { position:absolute; top:6px; left:8px; right:4px; bottom:4px; }
+  body:not(.ready) #terminal { visibility:hidden; }      /* 還沒拿到配色前先不顯示，才不會閃一下灰底 */
+  /* 捲軸：平常淡淡的一條，滑過去才變明顯，顏色跟著終端機配色 */
+  .xterm .xterm-viewport::-webkit-scrollbar { width:12px; }
+  .xterm .xterm-viewport::-webkit-scrollbar-track { background:transparent; }
+  .xterm .xterm-viewport::-webkit-scrollbar-thumb { min-height:44px; border:3px solid transparent; border-radius:6px; background:color-mix(in srgb, var(--fg) 24%, transparent) padding-box; }
+  .xterm .xterm-viewport::-webkit-scrollbar-thumb:hover { border-width:2px; background:color-mix(in srgb, var(--hot) 70%, transparent) padding-box; }
+  #ctx { position:fixed; display:none; z-index:10; min-width:190px; padding:6px; border-radius:20px;
+         background:color-mix(in srgb, var(--bg) 88%, var(--fg)); color:var(--fg); font:13px "Segoe UI", "Microsoft JhengHei UI", sans-serif;
+         box-shadow:0 10px 34px rgba(0,0,0,.34); }
+  #ctx div { padding:9px 14px; border-radius:14px; cursor:pointer; display:flex; justify-content:space-between; gap:22px; }
+  #ctx div:hover { background:color-mix(in srgb, var(--fg) 14%, transparent); }
+  #ctx div.off { opacity:.4; pointer-events:none; }
+  #ctx small { opacity:.6; }
+</style>
+</head>
+<body>
+<div id="terminal"></div>
+<div id="ctx"><div id="m-copy">複製 <small>Ctrl+Shift+C</small></div><div id="m-paste">貼上 <small>Ctrl+Shift+V</small></div><div id="m-all">全選</div><div id="m-clear">清除畫面</div></div>
+<script src="xterm.js"></script>
+<script src="addon-fit.js"></script>
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script>
+const baseTheme = {
+  background:'#1e1e1e', foreground:'#d4d4d4', cursor:'#aeafad', selectionBackground:'#264f78',
+  black:'#000000', red:'#cd3131', green:'#0dbc79', yellow:'#e5e510',
+  blue:'#2472c8', magenta:'#bc3fbc', cyan:'#11a8cd', white:'#e5e5e5',
+  brightBlack:'#666666', brightRed:'#f14c4c', brightGreen:'#23d18b',
+  brightYellow:'#f5f543', brightBlue:'#3b8eea', brightMagenta:'#d670d6',
+  brightCyan:'#29b8db', brightWhite:'#ffffff'
+};
+const lightAnsi = {
+  selectionBackground:'#d9cbb0',
+  black:'#2f2a22', red:'#b3261e', green:'#2e6b30', yellow:'#8a5a00',
+  blue:'#2456a6', magenta:'#8e3a8e', cyan:'#00697a', white:'#4a443a',
+  brightBlack:'#7a7266', brightRed:'#c4362c', brightGreen:'#367a38',
+  brightYellow:'#95640a', brightBlue:'#2f66bd', brightMagenta:'#a044a0',
+  brightCyan:'#007a8c', brightWhite:'#2f2a22'
+};
+const term = new Terminal({
+  fontFamily: '"Cascadia Mono", "Cascadia Code", Consolas, monospace',
+  fontSize: 14, lineHeight: 1.25, cursorBlink: true, cursorStyle: 'bar', cursorWidth: 2,
+  scrollback: 3000, allowProposedApi: true, theme: baseTheme,
+  // 後端是 Windows ConPTY：縮放時由 ConPTY 自己重排，xterm 不可再重新折行，
+  // 否則兩邊游標位置對不上，輸入的字會跑到上面去
+  windowsPty: { backend: 'conpty', buildNumber: 22621 }
+});
+const fit = new FitAddon.FitAddon();
+term.loadAddon(fit);
+term.open(document.getElementById('terminal'));
+fit.fit();
+function toB64(str){ const b=new TextEncoder().encode(str); let s='';
+  for(let i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s); }
+function fromB64(b64){ const s=atob(b64);
+  const u=Uint8Array.from(s,c=>c.charCodeAt(0)); return new TextDecoder().decode(u); }
+
+// 過濾 cool.py 送出的 OSC 10/11/12（會把終端預設色改成它自己的主題色），保留所有文字 CSI 顏色
+function cleanOutput(s){ return s.replace(/\x1b\](?:10|11|12);[^\x07\x1b]*(?:\x07|\x1b\\)/g, ''); }
+
+let cfg = null;
+let replaying = true;        // 連上 shell、歷史重播完成前，忽略 xterm 自動產生的回覆
+function applyConfig(){
+  if (!cfg) return;
+  let o; try { o = JSON.parse(cfg.json); } catch(e) { return; }
+  // 米白等淺色背景：16 色換成深色版，否則白字、黃字看不見
+  const n = parseInt(String(o.background).slice(1), 16);
+  const isLight = 0.2126 * (n >> 16) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255) > 150;
+  const theme = Object.assign({}, baseTheme, isLight ? lightAnsi : {}, { background:o.background, foreground:o.foreground, cursor:o.cursor, cursorAccent:o.background });
+  term.options.theme = theme;
+  term.options.fontSize = o.fontSize;
+  term.options.fontFamily = '"' + o.fontFamily + '", "Cascadia Mono", Consolas, monospace';
+  const css = document.documentElement.style;
+  css.setProperty('--bg', o.background); css.setProperty('--fg', o.foreground); css.setProperty('--hot', o.cursor);
+  document.body.classList.add('ready');
+  fit.fit();
+}
+let pendingPaste = false;
+function doCopy(){
+  const t = term.getSelection();
+  if (t && cfg) { cfg.copyText(t); term.clearSelection(); return true; }
+  return false;
+}
+function doPaste(){ if (cfg) cfg.pasteText(function(t){ if (t) term.paste(t); }); }
+
+term.attachCustomKeyEventHandler(function(e){
+  if (e.type !== 'keydown') return true;
+  const k = e.key.toLowerCase();
+  if (e.ctrlKey && e.shiftKey && k === 'c') { doCopy(); return false; }
+  if (e.ctrlKey && e.shiftKey && k === 'v') { e.preventDefault(); doPaste(); return false; }
+  if (e.ctrlKey && !e.shiftKey && k === 'c' && term.hasSelection()) { doCopy(); return false; }
+  if (e.ctrlKey && !e.shiftKey && k === 'v') { e.preventDefault(); doPaste(); return false; }
+  return true;
+});
+
+const ctx = document.getElementById('ctx');
+document.addEventListener('contextmenu', function(e){
+  e.preventDefault();
+  document.getElementById('m-copy').className = term.hasSelection() ? '' : 'off';
+  ctx.style.display = 'block';
+  ctx.style.left = Math.min(e.clientX, window.innerWidth - 220) + 'px';
+  ctx.style.top = Math.max(4, Math.min(e.clientY, window.innerHeight - 170)) + 'px';
+});
+document.addEventListener('mousedown', function(e){ if (!ctx.contains(e.target)) ctx.style.display = 'none'; });
+document.getElementById('m-copy').onclick = function(){ doCopy(); ctx.style.display='none'; term.focus(); };
+document.getElementById('m-paste').onclick = function(){ doPaste(); ctx.style.display='none'; term.focus(); };
+document.getElementById('m-all').onclick = function(){ term.selectAll(); ctx.style.display='none'; term.focus(); };
+document.getElementById('m-clear').onclick = function(){ term.clear(); ctx.style.display='none'; term.focus(); };
+
+new QWebChannel(qt.webChannelTransport, function(channel){
+  const pty = channel.objects.pty;
+  cfg = channel.objects.cfg;
+  if (cfg) { applyConfig(); cfg.changed.connect(applyConfig); }
+  // C++ 端 QTimer 定期 emit outputReady（base64），JS 只需接收
+  pty.outputReady.connect(function(b64){
+    try { term.write(cleanOutput(fromB64(b64))); } catch(e) {}
+  });
+  // 切換分頁後重新載入：先重播完整歷史。重播的內容裡有舊的終端查詢（裝置屬性、游標位置），
+  // xterm 會自動回覆，這些回覆不能當成使用者輸入送進 shell（否則會出現 ^[[?1;2c 之類亂碼）。
+  pty.historyReady.connect(function(b64){
+    if (!b64) { replaying = false; return; }
+    try { term.write(cleanOutput(fromB64(b64)), function(){ replaying = false; term.scrollToBottom(); }); }
+    catch(e) { replaying = false; }
+  });
+  // 通知 C++ 立刻把連上前累積的輸出送出
+  pty.flush();
+  term.onData(function(data){ if (replaying) return; pty.sendInput(toB64(data)); });
+  // 拖曳調整大小時會連續觸發：只把最後的尺寸送給 ConPTY，避免中途重排造成畫面錯位
+  let resizeTimer = null;
+  term.onResize(function(e){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      pty.resize(term.cols, term.rows);
+    }, 120);
+  });
+  pty.resize(term.cols, term.rows);
+  term.focus();
+});
+document.fonts.ready.then(function(){ fit.fit(); });
+window.addEventListener('resize', function(){ fit.fit(); });
+window.addEventListener('focus', function(){ fit.fit(); term.focus(); });
+</script>
+</body>
+</html>
