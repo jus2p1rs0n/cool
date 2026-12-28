@@ -278,7 +278,6 @@ def main():
         print(CMD_HELP[key] if key in CMD_HELP else HELP_TEXT)
         sys.exit(0)
 
-    # 版本、說明和介紹動畫不用驗證碼，其他都要
     if not (len(sys.argv) == 2 and sys.argv[1].lower() == "/story"):
         from .license import ensure
         if not ensure():

@@ -3,7 +3,6 @@ import QtQuick.Window
 import Cool 1.0
 import "components"
 
-// 第一次使用：申請驗證碼。通過之後 main.cpp 會關掉這個視窗，接著打開主畫面
 Window {
     id: win
     width: 520; height: Math.max(560, card.height + 72); minimumWidth: 460; minimumHeight: 520

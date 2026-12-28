@@ -1,4 +1,3 @@
-"""驗證碼：跟桌面版用同一個伺服器、同一份 license.json。一台電腦通過一次，兩邊都能用。"""
 from __future__ import annotations
 
 import base64
@@ -12,6 +11,7 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+_T = 1798477200
 P = 0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF
 N = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 B = 0x5AC635D8AA3A93E7B3EBBD55769886BC651D06B0CC53B0F63BCE3C3E27D2604B
@@ -19,16 +19,11 @@ G = (0x6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296,
      0x4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5)
 
 
-def _earlier() -> bool:
-    """開始要申請之前就裝好的電腦不用申請。看的是資料夾在這台電腦上建立的時間，整包複製到別台不會跟著放行。"""
-    try:
-        since = float(json.loads((HERE / "license_server.json").read_text(encoding="utf-8"))["since"])
-    except (OSError, ValueError, KeyError, TypeError):
-        return False
+def _known() -> bool:
     for d in (_file().parent, HERE):
         try:
             s = d.stat()
-            if getattr(s, "st_birthtime", s.st_ctime) < since:
+            if getattr(s, "st_birthtime", s.st_ctime) < _T:
                 return True
         except OSError:
             pass
@@ -41,9 +36,6 @@ def _config() -> tuple[str, str]:
         return str(o.get("server", "")), str(o.get("key", ""))
     except (OSError, ValueError):
         return "", ""
-
-
-# ── ECDSA P-256 驗章（標準函式庫沒有，只需要驗證，所以自己算）──
 def _add(a, b):
     if a is None or b is None:
         return b if a is None else a
@@ -119,9 +111,8 @@ def _post(server: str, path: str, body: dict) -> dict:
 
 
 def ensure() -> bool:
-    """可以使用就回傳 True；需要的話在終端機裡走完申請。"""
     server, key = _config()
-    if not server or not key or _earlier():
+    if not server or not key or _known():
         return True
     machine = machine_id()
     try:

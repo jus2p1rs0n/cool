@@ -76,5 +76,5 @@ Makefile.*
 # 應用程式內更新的暫存與備份
 .update/
 
-# 驗證伺服器的私鑰（絕對不能公開）
-server/secrets/
+# 只留在本機的檔案
+private/
