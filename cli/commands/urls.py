@@ -6,7 +6,7 @@ from ..colors import *
 from ..security import *
 from ..accounts import *
 from ..ui import *
-from ..playwright_log import attach_context_logging, launch_browser
+from ..playwright_log import attach_context_logging, launch_browser, playwright_session
 from ..modifiers import get_current as _current_mods, format_duration
 from .. import settings as _cfg
 import html
@@ -935,14 +935,14 @@ def _run_course_urls(mgr: "AccountManager", urls_queue: list[str], show_browser:
         note("ERR", f"讀取 Cookie 失敗：{error}")
         return
     try:
-        from playwright.sync_api import sync_playwright
+        import playwright.sync_api
     except ImportError:
         note("ERR", "未安裝 Playwright；請依 README 安裝 CLI 依賴後再執行。")
         return
 
     status_line("啟動 Playwright", "WORK")
     try:
-        with sync_playwright() as playwright:
+        with playwright_session() as playwright:
             browser = launch_browser(playwright, headless=not show_browser)
             try:
                 # 有頭：頁面大小跟著視窗走（不固定 1280x720），視窗被嵌進應用程式縮放時內容才會跟著變

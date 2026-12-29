@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+from contextlib import contextmanager
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 LOG_MARKER = "@@COOL_PLAYWRIGHT_LOG@@"
@@ -153,6 +154,110 @@ def installed_browser_channel() -> str | None:
         if any(root and os.path.isfile(os.path.join(root, rel)) for root in roots):
             return channel
     return None
+
+
+_stop_waiting = None        # 有瀏覽器工作階段時：讓別的執行緒（/timer）把正在等網頁的指令叫停
+
+
+def stop_waiting(error: type[BaseException], patience: float = 1.0) -> bool:
+    """在正在等 Playwright 的指令裡丟出 error。回傳 False 表示現在不是在等 Playwright。"""
+    stop = _stop_waiting
+    return bool(stop and stop(error, patience))
+
+
+@contextmanager
+def playwright_session():
+    """取代 sync_playwright()：中途按 Ctrl+C 也能正常關掉瀏覽器、回到 cool>。
+
+    直接用 sync_playwright() 有兩個問題：
+    1. Ctrl+C 會送給同一個終端機裡的每個程式，Playwright 的背景程式跟著被砍，離開時冒出 Connection closed 之類的錯誤。
+       → 讓它用自己的（看不到的）主控台，收不到這裡的 Ctrl+C。
+    2. KeyboardInterrupt 打在 Playwright 內部的事件迴圈裡，迴圈就死了，接下來 browser.close() 會永遠等下去。
+       → 改成在迴圈的空檔，把中斷交給正在等結果的指令，迴圈本身繼續活著。
+    """
+    import asyncio
+    import signal
+    import subprocess
+    import threading
+    import time
+    from greenlet import getcurrent
+    from playwright.sync_api import sync_playwright
+
+    global _stop_waiting
+    manager = sync_playwright()
+    caller = getcurrent()
+    procs = []
+    spawn = asyncio.create_subprocess_exec
+
+    async def spawn_apart(*args, **kwargs):
+        if sys.platform == "win32":
+            kwargs["creationflags"] = kwargs.get("creationflags", 0) | subprocess.CREATE_NO_WINDOW
+        proc = await spawn(*args, **kwargs)
+        procs.append(proc)
+        return proc
+
+    def on_interrupt(signum, frame):
+        loop = getattr(manager, "_loop", None)
+        if getcurrent() is caller or loop is None or loop.is_closed():
+            raise KeyboardInterrupt
+        loop.call_soon_threadsafe(caller.throw, KeyboardInterrupt)
+
+    def stop(error, patience):
+        state, lock = {}, threading.Lock()
+
+        def deliver():
+            with lock:
+                if state:
+                    return
+                state["by"] = "loop"
+            caller.throw(error)
+
+        loop = getattr(manager, "_loop", None)
+        try:
+            loop.call_soon_threadsafe(deliver)
+        except (AttributeError, RuntimeError):
+            return False
+        deadline = time.monotonic() + patience
+        while time.monotonic() < deadline and not state:
+            time.sleep(0.02)
+        with lock:                          # 迴圈沒有在跑（例如正在等使用者輸入）：收回，交給原本的方法
+            return state.setdefault("by", "caller") == "loop"
+
+    def kill():
+        for proc in procs:
+            try:
+                proc.kill()
+            except (OSError, ProcessLookupError):
+                pass
+
+    on_main = threading.current_thread() is threading.main_thread()
+    previous = signal.signal(signal.SIGINT, on_interrupt) if on_main else None
+    try:
+        _stop_waiting = stop
+        asyncio.create_subprocess_exec = spawn_apart
+        try:
+            playwright = manager.__enter__()
+        finally:
+            asyncio.create_subprocess_exec = spawn
+        yield playwright
+    finally:
+        _stop_waiting = None
+        if on_main:
+            signal.signal(signal.SIGINT, signal.SIG_IGN)      # 收尾只要一下子，這段時間不再被打斷
+        loop = getattr(manager, "_loop", None)
+        if loop is not None:                # 被放棄的等待之後才回報的錯誤沒有人要看
+            loop.set_exception_handler(lambda *_: None)
+        guard = threading.Timer(6, kill)    # 背景程式沒有回應就直接結束它，瀏覽器會跟著關
+        guard.daemon = True
+        guard.start()
+        try:
+            manager.__exit__(None, None, None)
+        except Exception:
+            kill()
+        finally:
+            guard.cancel()
+            if on_main:
+                signal.signal(signal.SIGINT, previous if previous is not None else signal.default_int_handler)
 
 
 def launch_browser(playwright, headless: bool):

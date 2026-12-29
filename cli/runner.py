@@ -95,14 +95,17 @@ def time_limit(seconds: int):
         if done.wait(seconds):
             return
         fired.set()
-        if sys.platform == "win32":
+        from .playwright_log import stop_waiting
+        if stop_waiting(CommandTimeout):                # 正在等網頁：由 Playwright 的迴圈轉交，瀏覽器才關得掉
+            pass
+        elif sys.platform == "win32":
             ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(main_id), ctypes.py_object(CommandTimeout))
             _wake_console_reader()
         else:                                           # pragma: no cover
             import _thread
             _thread.interrupt_main()
         # 管線輸入（桌面應用程式）沒辦法叫醒讀取中的指令：整個程序只為這一個指令而存在，直接結束
-        if not done.wait(4):
+        if not done.wait(8):                            # 要比關瀏覽器的上限（6 秒）長
             sys.stdout.write("\n")
             note("WARN", f"指令超過時限 {format_duration(seconds)} 且無法中斷，結束程序。")
             sys.stdout.flush()

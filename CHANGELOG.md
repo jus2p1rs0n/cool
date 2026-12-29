@@ -2,6 +2,13 @@
 
 這份檔案由 `python cli/changelog.py --md` 從 `cli/changelog.json` 產生，請改那一份。
 
+## v1.9.2（2026-12-29）修正按 Ctrl+C 會卡住或出現錯誤
+
+### 修正
+
+- cool -g、cool -l 開著瀏覽器時按 Ctrl+C，現在會關掉瀏覽器並回到 cool>，不會再卡死，離開時也不會冒出 Connection closed 之類的錯誤
+- 等待網頁時 /timer 時間到，只會停掉那個指令，不會把整個 cool> 一起關掉
+
 ## v1.9.1（2026-12-29）修正中文使用者名稱無法安裝
 
 ### 修正

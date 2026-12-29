@@ -6,7 +6,7 @@ from ..colors import *
 from ..security import *
 from ..accounts import *
 from ..ui import *
-from ..playwright_log import attach_context_logging, open_login_context
+from ..playwright_log import attach_context_logging, open_login_context, playwright_session
 from ..modifiers import get_current as _current_mods
 from .. import settings as _cfg
 from .urls import load_course_groups, load_urls, save_course_groups, _arrow_pick, _is_windows_tty
@@ -268,7 +268,7 @@ def _fetch_google_avatar(context, debug_dir=None):
 
 
 def cmd_login(mgr: AccountManager, args: list[str] | None = None):
-    from playwright.sync_api import sync_playwright
+    import playwright.sync_api      # 沒安裝就在這裡先說，不要問完帳號密碼才失敗
 
     _mods = _current_mods()
 
@@ -337,7 +337,7 @@ def cmd_login(mgr: AccountManager, args: list[str] | None = None):
     returning = profile is not None and profile.is_dir()
 
     status_line("啟動瀏覽器", "WORK")
-    with sync_playwright() as p:
+    with playwright_session() as p:
         try:
             show_browser = _mods.show
             browser, context, kept = open_login_context(p, not show_browser, profile)
