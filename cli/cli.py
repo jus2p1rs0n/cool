@@ -140,7 +140,7 @@ def _install_packages(packages: list[str]) -> list[str]:
 
         status_line(f"安裝 Python 套件 {package}", "WORK")
         command = [sys.executable, "-m", "pip", "install", package]
-        result = subprocess.run(command, capture_output=True, text=True)
+        result = subprocess.run(command, capture_output=True, text=True, errors="replace")
         if (
             result.returncode != 0
             and os.name == "nt"
@@ -151,6 +151,7 @@ def _install_packages(packages: list[str]) -> list[str]:
                 [sys.executable, "-m", "pip", "install", "--user", package],
                 capture_output=True,
                 text=True,
+                errors="replace",
             )
         if result.returncode != 0:
             status_line(f"安裝 Python 套件 {package}", "FAILED")
@@ -219,7 +220,7 @@ def ensure_chromium_installed():
         return
     probe = subprocess.run(
         [sys.executable, "-m", "playwright", "install", "--dry-run", "chromium"],
-        capture_output=True, text=True,
+        capture_output=True, encoding="utf-8", errors="replace",      # Playwright 一律輸出 UTF-8，路徑可能有中文
     )
     if probe.returncode == 0:
         match = re.search(
@@ -248,7 +249,7 @@ def ensure_chromium_installed():
     status_line("下載 Chromium 瀏覽器", "WORK")
     result = subprocess.run(
         [sys.executable, "-m", "playwright", "install", "chromium"],
-        capture_output=True, text=True,
+        capture_output=True, encoding="utf-8", errors="replace",      # Playwright 一律輸出 UTF-8，路徑可能有中文
     )
     if result.returncode != 0:
         status_line("下載 Chromium 瀏覽器", "FAILED")

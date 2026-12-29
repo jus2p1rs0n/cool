@@ -19,13 +19,18 @@ function Find-Python {
         if ($c) { $cands += $c.Source }
     }
     $cands += Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe", "$env:ProgramFiles\Python3*\python.exe" -ErrorAction SilentlyContinue | ForEach-Object FullName
+    # 路徑先轉成純英數的 Base64 再印出來：直接印的話 Python 用系統字碼頁（繁中是 Big5），使用者名稱是中文就會變亂碼、以為沒裝
+    $code = "import sys, base64; print(base64.b64encode(sys.executable.encode('utf-8')).decode() if sys.version_info >= (3, 10) else '')"
+    $old = $ErrorActionPreference
     foreach ($exe in $cands) {
         try {
-            $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-            $out = & $exe -c "import sys; print(sys.executable if sys.version_info >= (3, 10) else '')" 2>$null
-            $ErrorActionPreference = $old
-            if ($LASTEXITCODE -eq 0 -and $out -and (Test-Path "$out")) { return "$out" }
-        } catch { $ErrorActionPreference = 'Stop' }
+            $ErrorActionPreference = 'Continue'
+            $out = & $exe -c $code 2>$null | Select-Object -Last 1
+            if ($LASTEXITCODE -eq 0 -and $out) {
+                $path = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String("$out".Trim()))
+                if (Test-Path -LiteralPath $path) { return $path }
+            }
+        } catch {} finally { $ErrorActionPreference = $old }
     }
     return $null
 }
@@ -118,7 +123,7 @@ try {
     }
 
     $req = Join-Path $root 'cli\requirements.txt'
-    if (-not (Test-Path $req)) { throw "找不到 $req，請把整個壓縮檔解開後再執行。" }
+    if (-not (Test-Path -LiteralPath $req)) { throw "找不到 $req，請把整個壓縮檔解開後再執行。" }
     $have = $false
     if ($py) { $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; & $py -c "import playwright" 2>$null; $have = $LASTEXITCODE -eq 0; $ErrorActionPreference = $old }
     if ($have) { Say 'Python 套件：已安裝' Green }
@@ -153,7 +158,7 @@ try {
 
     $dev = Join-Path $root 'build-main\coolqml.exe'            # 開發者自己編譯的
     $app = if (Test-Path $dev) { $dev } else { Join-Path $root 'app\coolqml.exe' }
-    if (-not (Test-Path $app)) { throw "找不到 $app，請重新下載並把整個壓縮檔解開後再執行。" }
+    if (-not (Test-Path -LiteralPath $app)) { throw "找不到 $app，請重新下載並把整個壓縮檔解開後再執行。" }
     if (-not (Test-Runtime (Split-Path $app))) {
         if ($DryRun) { Say '[DryRun] 會下載執行環境到 app\' Yellow }
         else { Get-Runtime (Split-Path $app) }

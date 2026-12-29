@@ -2,6 +2,13 @@
 
 這份檔案由 `python cli/changelog.py --md` 從 `cli/changelog.json` 產生，請改那一份。
 
+## v1.9.1（2026-12-29）修正中文使用者名稱無法安裝
+
+### 修正
+
+- Windows 使用者名稱是中文時，setup-app.bat 和 setup-cli.bat 明明有 Python 卻說找不到，現在可以正常安裝和開啟
+- 電腦沒有 Edge 和 Chrome 時，命令列版檢查瀏覽器可能因為路徑有中文而出錯
+
 ## v1.9.0（2026-12-29）新遊戲：水槍攻防
 
 ### 新增
