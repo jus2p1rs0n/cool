@@ -13,7 +13,7 @@ var chapters = [
     { h: "怎麼看這份導覽", items: [
       "左邊是章節目錄，點哪章看哪章；也可以按 ← → 翻頁、按 Esc 離開。",
       "有「前往這一頁」按鈕的章節，可以直接跳去實際操作。",
-      "之後想再看：按 F1，或點右上角的帳號，選「使用導覽」。" ] } ] },
+      "之後想再看：按 F1，或點右上角的帳號，選「使用導覽」。想在畫面上一步一步看，就選「帶我走一圈」。" ] } ] },
 { t: "第一次使用", icon: "rocket_launch", page: 1,
   lead: "照這四步走一遍，整個程式就能用了。",
   sections: [
@@ -195,7 +195,7 @@ var chapters = [
       "/delay 過多久開始　/at 指定時刻　/timer 最多開多久",
       "/repeat 重複次數　/show 顯示瀏覽器　/clear 清畫面　/exit 離開" ] },
     { h: "斜線指令", items: [
-      "/story 製作故事與功能介紹　/set 設定　/pet 小寵物　/focus 專注鐘　/doctor 環境診斷　/update 更新　/changelog 更新紀錄　/logo" ] } ] },
+      "/story 製作故事與功能介紹　/set 設定　/pet 小寵物　/focus 專注鐘　/doctor 環境診斷　/update 更新　/changelog 更新紀錄　/tour 新手引導　/logo" ] } ] },
 { t: "小寵物與專注鐘", icon: "pets", page: -1,
   lead: "學習之餘的陪伴。在終端機裡使用。",
   sections: [

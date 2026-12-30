@@ -21,6 +21,7 @@ Item {
         var icons = ["space_dashboard", "group", "menu_book", "monitoring", "lan", "language", "tune"]
         for (var i = 0; i < pages.length; i++) out.push({ group: "頁面", label: pages[i], sub: subs[i], icon: icons[i], kind: "page", value: i })
         out.push({ group: "動作", label: "切換深淺色", find: "深色 淺色 夜間 dark light", sub: "在亮色與暗色之間切換", icon: "contrast", kind: "action", value: "theme" })
+        out.push({ group: "動作", label: "帶我走一圈", find: "引導 教學 新手 導覽 guide tour", sub: "寵物在畫面上一步一步介紹", icon: "pets", kind: "action", value: "guide" })
         out.push({ group: "動作", label: "開關終端機", find: "terminal cmd powershell", sub: "也可以按 Ctrl `", icon: "terminal", kind: "action", value: "terminal" })
         out.push({ group: "動作", label: "更新本月報表", find: "cool -t", sub: "重新取得學習時數", icon: "refresh", kind: "action", value: "refresh" })
         out.push({ group: "動作", label: "新增課程網址", find: "連結 cool -u", sub: "貼上網址或整段文字", icon: "add_link", kind: "action", value: "addCourse" })

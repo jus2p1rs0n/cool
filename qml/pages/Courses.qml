@@ -46,6 +46,7 @@ Page {
     readonly property bool accOk: acc !== null && acc.cookie === "valid"
     function urlsOf(name) { return Backend.courses.filter(function (c) { return c.category === name }).map(function (c) { return c.url }) }
     function iconFor(c) { return c === "聽力" ? "headphones" : c === "閱讀" ? "auto_stories" : c === "影片" ? "movie" : c === "作業" ? "assignment" : c === root.noRecCat ? "block" : c === "學習" ? "auto_stories" : "link" }
+    spot: addBtn
     function act(what) { if (what === "add") { addDlg.open(); urlField.forceInput() } }
 
     // ───── 連結類型（cool -k 的結果）─────
@@ -111,7 +112,7 @@ Page {
 
     actions: [
         Search { id: find; hint: "搜尋名稱、網址或分類" },
-        Btn { text: "新增網址"; icon: "add_link"; onClicked: root.act("add") }
+        Btn { id: addBtn; text: "新增網址"; icon: "add_link"; onClicked: root.act("add") }
     ]
 
     // 寬的時候左右兩欄；窄的時候課程在上、分類與工具在下

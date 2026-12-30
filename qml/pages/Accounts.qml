@@ -40,6 +40,7 @@ Page {
         if (i !== Backend.selected && !Backend.loginBusy) Backend.clearLoginStatus()      // 上一個帳號的登入結果不要留在這個帳號底下
         Backend.select(i)
     }
+    spot: addBtn
     function act(what) {
         if (what !== "add") return
         if (!Backend.loginBusy) { fromForm = false; Backend.clearLoginStatus() }
@@ -83,7 +84,7 @@ Page {
 
     actions: [
         Search { id: find; hint: "搜尋名稱或電子郵件" },
-        Btn { text: root.adding ? "收起表單" : "連結新帳號"; icon: root.adding ? "expand_less" : "person_add"; kind: root.adding ? "tonal" : "filled"; onClicked: root.adding ? root.adding = false : root.act("add") }
+        Btn { id: addBtn; text: root.adding ? "收起表單" : "連結新帳號"; icon: root.adding ? "expand_less" : "person_add"; kind: root.adding ? "tonal" : "filled"; onClicked: root.adding ? root.adding = false : root.act("add") }
     ]
 
     // ── 連結新帳號 ──

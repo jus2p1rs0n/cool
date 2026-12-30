@@ -8,6 +8,7 @@ Item {
     required property var win
     readonly property bool menuOpen: acctMenu.opened
     readonly property int tabAt: Math.min(win.page, win.nav.length - 1)      // 更新紀錄算在設定底下
+    readonly property var spots: ({ brand: brand, nav: nav, search: searchBtn, terminal: termBtn, account: chip })      // 引導時會亮起來的地方
     readonly property int h: 46
     readonly property int y0: 10
     property real capRoom: 0                  // 右上角留給視窗按鈕的寬度（由主視窗設定）
@@ -142,8 +143,8 @@ Item {
         Row {
             id: toolRow
             x: 6; anchors.verticalCenter: parent.verticalCenter; spacing: 1
-            IconBtn { icon: "search"; tip: "搜尋與快速指令（Ctrl K）"; size: 36; iconSize: 21; color: M3.ink; onClicked: bar.win.launcherOpen = true }
-            IconBtn { icon: "terminal"; tip: "終端機（Ctrl `）"; size: 36; iconSize: 21; color: active ? M3.accent : M3.ink; active: bar.win.termOpen; onClicked: bar.win.termOpen = !bar.win.termOpen }
+            IconBtn { id: searchBtn; icon: "search"; tip: "搜尋與快速指令（Ctrl K）"; size: 36; iconSize: 21; color: M3.ink; onClicked: bar.win.launcherOpen = true }
+            IconBtn { id: termBtn; icon: "terminal"; tip: "終端機（Ctrl `）"; size: 36; iconSize: 21; color: active ? M3.accent : M3.ink; active: bar.win.termOpen; onClicked: bar.win.termOpen = !bar.win.termOpen }
             IconBtn {
                 visible: bar.width >= 1180
                 icon: M3.dark ? "light_mode" : "dark_mode"; tip: M3.dark ? "換成淺色" : "換成深色"; size: 36; iconSize: 21; color: M3.ink
@@ -237,6 +238,7 @@ Item {
                             { t: "管理與新增帳號", i: "manage_accounts", f: function () { bar.win.go(1) } },
                             { t: "重新讀取帳號與課程", i: "refresh", f: function () { Backend.refresh() } },
                             { t: M3.dark ? "換成淺色" : "換成深色", i: M3.dark ? "light_mode" : "dark_mode", f: function () { bar.win.toggleDark() } },
+                            { t: "帶我走一圈", i: "pets", f: function () { bar.win.openGuide() } },
                             { t: "使用導覽", i: "help", k: "F1", f: function () { bar.win.openTour() } }
                         ]
                         delegate: Rectangle {

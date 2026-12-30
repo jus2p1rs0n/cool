@@ -69,6 +69,9 @@ Window {
         else toastWith("沒辦法在桌面建立捷徑，請確認桌面資料夾可以寫入", "error")
     }
     function openTour() { tour.open() }
+    function openGuide(to) { guide.start(); while (guide.index < (to || 0)) guide.step(1) }
+    function pageItem(i) { const s = slots.itemAt(i); return s ? s.item : null }
+    function welcomed() { Backend.updateSetting("tourSeen", true); deskTimer.start() }
     property bool big: false                         // 收起來之前是不是放大的；show() 會把放大的視窗變回小的，所以自己記
     onVisibilityChanged: (now) => { if (now === Window.Maximized || now === Window.Windowed) big = now === Window.Maximized }
     function showFull() {                            // 從寵物或系統匣叫出完整視窗
@@ -112,7 +115,7 @@ Window {
         page = page; lastPage = page                 // 之後只由導覽改變，不再跟著設定跑
         place()
         termOpen = Backend.settings.terminalAutoOpen === true
-        if (Backend.settings.tourSeen !== true) tour.open()          // 第一次使用：自動打開使用導覽
+        if (Backend.settings.tourSeen !== true) guide.ask()          // 第一次使用：問要寵物帶著走，還是自己看導覽
         else deskTimer.start()
     }
     onClosing: function (close) {
@@ -153,9 +156,9 @@ Window {
     }
 
     Binding { target: M3; property: "dock"; value: win.termOpen && !win.termSide ? drawer.height + 8 : 0 }
-    Shortcut { sequence: "F1"; enabled: !win.locked; onActivated: tour.open() }
-    Shortcut { sequence: "Ctrl+K"; enabled: !win.locked; onActivated: win.launcherOpen = !win.launcherOpen }
-    Shortcut { sequence: "Ctrl+`"; enabled: !win.locked; onActivated: win.termOpen = !win.termOpen }
+    Shortcut { sequence: "F1"; enabled: !win.locked && !guide.shown; onActivated: tour.open() }
+    Shortcut { sequence: "Ctrl+K"; enabled: !win.locked && !guide.shown; onActivated: win.launcherOpen = !win.launcherOpen }
+    Shortcut { sequence: "Ctrl+`"; enabled: !win.locked && !guide.shown; onActivated: win.termOpen = !win.termOpen }
     Shortcut { sequence: "Escape"; enabled: win.launcherOpen; onActivated: win.launcherOpen = false }
     Timer { id: toastTimer; interval: 2800; onTriggered: win.toastText = "" }
     // 程式開好之後在背景先編譯這些頁面，第一次點過去才不會頓一下（main.cpp 會讀）
@@ -214,7 +217,7 @@ Window {
         x: M3.edge; y: M3.top + 50 + M3.gap
         width: stage.width - 2 * M3.edge
         height: win.height - y - M3.bottom
-        active: win.page === browserPage && !launcher.visible && !news.visible && !win.locked && !tour.shown && !topBar.menuOpen
+        active: win.page === browserPage && !launcher.visible && !news.visible && !win.locked && !tour.shown && !guide.shown && !topBar.menuOpen
         property int lastCount: 0
         onCountChanged: {
             const added = count > lastCount
@@ -284,7 +287,7 @@ Window {
     // 還沒有桌面捷徑：問一次要不要放。回答過就不再問，之後在「設定、工作區」都能改
     Timer { id: deskTimer; interval: 1500; repeat: true; onTriggered: {
         if (Backend.settings.desktopAsked === true || Shell.onDesktop) { stop(); return }
-        if (win.visible && !news.shown && !tour.shown && !win.locked && !win.launcherOpen && overlay.children.every(function (d) { return d.shown !== true })) { stop(); desk.open() }
+        if (win.visible && !news.shown && !tour.shown && !guide.shown && !win.locked && !win.launcherOpen && overlay.children.every(function (d) { return d.shown !== true })) { stop(); desk.open() }
     } }
     Dialog {
         id: desk
@@ -320,6 +323,7 @@ Window {
             else if (item.kind === "setting") win.ask(6, item.value)
             else if (item.kind === "action") {
                 if (item.value === "theme") win.toggleDark()
+                else if (item.value === "guide") win.openGuide()
                 else if (item.value === "terminal") win.termOpen = !win.termOpen
                 else if (item.value === "export") { win.go(3); Backend.exportReport("txt") }
                 else if (item.value === "refresh") { win.go(3); Backend.refreshReports() }
@@ -332,8 +336,16 @@ Window {
         id: tour
         anchors.fill: parent
         z: 200
-        onFinished: { Backend.updateSetting("tourSeen", true); deskTimer.start() }
+        onFinished: win.welcomed()
         onGoPage: function (p) { win.go(p) }
+    }
+    Guide {
+        id: guide
+        win: win; bar: topBar
+        anchors.fill: parent
+        z: 200
+        onFinished: win.welcomed()
+        onWantsTour: tour.open()
     }
     LockScreen { win: win; anchors.fill: parent; z: 300 }
     Caption { id: caption; win: win; z: 400 }

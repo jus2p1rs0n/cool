@@ -52,6 +52,7 @@ TREE: tuple[Node, ...] = (
             Item("repl.typo_hint", "bool", True, "打錯字建議", "輸入錯誤的指令時，提示最接近的指令（你是不是要 -t？）"),
             Item("repl.clear_start", "bool", False, "啟動時清畫面", "進入互動模式時先清掉畫面"),
             Item("startup.logo", "bool", False, "啟動時播放標誌", "進入互動模式時先播一次 /logo"),
+            Item("startup.tour", "bool", True, "第一次使用的引導", "還沒有帳號時，進入互動模式先由小寵物帶你看一圈；看過就會自動關掉，隨時可以用 /tour 再看"),
             Item("startup.tip", "bool", True, "啟動時一句小語", "進入互動模式時顯示一句學習小語"),
             Item("repl.show_clock", "bool", False, "提示符號前顯示時間", "cool> 前面加上現在時間（[22:41]），一眼看出學了多久"),
             Item("repl.show_elapsed", "bool", False, "指令跑完顯示用時", "每個超過 1 秒的指令跑完後，顯示它花了多久"),

@@ -36,7 +36,7 @@ def _prompt() -> str:
 PROMPT = f"{CYAN}cool>{RESET} "                 # 預設值（舊程式碼還會引用）
 HISTORY_FILE = _BASE / ".cool_history"
 
-_SLASH_WORDS = r"clear|cls|c|passwd|pwd|exit|quit|q|help|h|IG|INEEDLINK|logo|story|pet|set|focus|doctor|update|changelog"
+_SLASH_WORDS = r"clear|cls|c|passwd|pwd|exit|quit|q|help|h|IG|INEEDLINK|logo|story|pet|set|focus|doctor|update|changelog|tour"
 
 # `| /timer 5` 當成 `> /timer 5`（容錯：使用者常把修飾符接在 | 後面）
 # 例外：後面接著 -h / --help 時是在查說明（`/clear | /at -h | /show -h`），仍然當成串接
@@ -161,7 +161,7 @@ def _run_with_groups(mgr, seg: str, groups: list[str]):
     return True
 
 
-_SLASH_NAMES = ("clear", "cls", "c", "passwd", "pwd", "exit", "quit", "q", "help", "h", "IG", "INEEDLINK", "logo", "story", "pet", "set", "focus", "doctor", "update", "changelog")
+_SLASH_NAMES = ("clear", "cls", "c", "passwd", "pwd", "exit", "quit", "q", "help", "h", "IG", "INEEDLINK", "logo", "story", "pet", "set", "focus", "doctor", "update", "changelog", "tour")
 
 
 def _run_slash(mgr: AccountManager, seg: str):
@@ -215,6 +215,9 @@ def _slash_core(mgr: AccountManager, seg: str):
         return show(args)
     if cmd.lower() == "pet":
         return run_pet(args)
+    if cmd.lower() == "tour":
+        from .tour import run_tour
+        return run_tour(args)
     if not args and cmd.lower() == "logo":
         return show_logo()
     if not args and raw == "/INEEDLINK":
@@ -251,7 +254,7 @@ def _slash_core(mgr: AccountManager, seg: str):
         return False
     hint = suggest(cmd, _SLASH_NAMES)
     extra = f"，你是不是要 /{hint}？" if hint else ""
-    note("WARN", f"未知 slash 指令：{raw}（可用 /clear /passwd /exit /help /logo /story /pet /set /focus /doctor /update /changelog{extra}）")
+    note("WARN", f"未知 slash 指令：{raw}（可用 /clear /passwd /exit /help /logo /story /pet /set /focus /doctor /update /changelog /tour{extra}）")
     return False
 
 
@@ -364,6 +367,8 @@ def _update_hint():
 
 def repl(mgr: AccountManager):
     startup()
+    from .tour import first_time
+    first_time(mgr)
     _update_hint()
     pet_strip.REPL_ACTIVE = True
     if _settings.get("pet.always"):

@@ -30,7 +30,7 @@ HELP_TEXT = f"""{CYAN}cool.py — coolenglish.edu.tw 終端機工具{RESET}
 
   {DIM}在任何指令後加 -h 看詳細說明（含 /clear、/exit、/timer 等 slash 指令），例：cool -g -h、/clear -h{RESET}
   {DIM}例：cool -g > /timer 1:30:00（90 分鐘後自動關閉）  cool -c > /timer 30（最多開 30 秒）{RESET}
-  {DIM}/clear 清空畫面  |  /passwd 設定密碼  |  /logo 動態標誌  |  /story 製作故事  |  /pet 小寵物  |  /set 設定  |  /focus 專注鐘  |  /doctor 環境檢查  |  /update 更新  |  /changelog 更新紀錄  |  /exit 離開程式{RESET}
+  {DIM}/clear 清空畫面  |  /passwd 設定密碼  |  /logo 動態標誌  |  /story 製作故事  |  /pet 小寵物  |  /set 設定  |  /focus 專注鐘  |  /doctor 環境檢查  |  /update 更新  |  /changelog 更新紀錄  |  /tour 新手引導  |  /exit 離開程式{RESET}
 """
 
 def _tree_help() -> str:
@@ -458,6 +458,15 @@ CMD_HELP = {
   {CYAN}/focus 50 10{RESET}
   {CYAN}/focus stats{RESET}
 {YELLOW}相關{RESET}  /set 設定｜/pet 小寵物｜cool -t 學習時數""",
+
+    "tour": f"""{CYAN}/tour{RESET}  新手引導
+{YELLOW}用法{RESET}
+  /tour             由小寵物帶你看一圈，大約一分鐘
+{YELLOW}說明{RESET}
+  畫面會變暗，只有正在介紹的那一行是亮的。Enter、空白鍵或 → 下一步，← 上一步，Esc 離開。
+  第一次進入 cool>、還沒有任何帳號時會自動問你要不要看；看過就不會再出現。
+  想讓它下次再出現：/set startup.tour on
+{YELLOW}相關{RESET}  /story 動畫介紹｜cool -h 全部指令""",
 
     "doctor": f"""{CYAN}/doctor{RESET}  環境檢查
 {YELLOW}用法{RESET}
