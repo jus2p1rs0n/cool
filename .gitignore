@@ -42,7 +42,6 @@ autotest.out
 # ── 測試截圖與暫存（可能含帳號畫面）──
 *.png
 !assets/**/*.png
-!qml/previews/*.png
 *-shot*.png
 *.dmp
 __pycache__/

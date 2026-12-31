@@ -2,7 +2,7 @@ import QtQuick
 import Cool 1.0
 import "../../components"
 
-// 外觀：介面版本、主題、配色、文字與動態
+// 外觀：主題、配色、文字與動態
 Column {
     id: page
     signal notify(string text)
@@ -12,40 +12,6 @@ Column {
     readonly property string themeName: {
         var hit = Backend.themes.filter(function (t) { return t.id === Backend.settings.themeId })[0]
         return hit ? hit.name : "自訂配色"
-    }
-    property var target: null                 // 準備換過去的介面版本
-
-    Block {
-        title: "介面版本"
-        desc: "不喜歡新樣子，隨時可以換回來。帳號、課程、報表和所有設定都共用，換版本不會動到資料。"
-        Item { width: 1; height: 8 }
-        Row {
-            id: vers
-            width: parent.width; spacing: 14
-            Repeater {
-                model: Shell.versions
-                delegate: Item {
-                    id: ver
-                    required property var modelData
-                    readonly property bool on: Shell.ui === modelData.id
-                    width: Math.min(300, (vers.width - 28) / 3); height: pic.height + 52
-                    scale: verHit.pressed ? 0.98 : 1
-                    Behavior on scale { NumberAnimation { duration: M3.dShort } }
-                    Rectangle { anchors.fill: parent; anchors.margins: -7; radius: 30; color: ver.on ? M3.wash : verHit.containsMouse ? M3.well : "transparent" }
-                    Image { id: pic; width: parent.width; height: Math.round(width * 9 / 16); source: "../../previews/" + ver.modelData.id + ".png"; mipmap: true; asynchronous: true }
-                    Column {
-                        x: 6; y: pic.height + 8; width: parent.width - 12; spacing: 2
-                        Row {
-                            spacing: 8
-                            Text { text: ver.modelData.label; color: ver.on ? M3.accent : M3.ink; font.pixelSize: M3.tBody; font.weight: Font.Bold }
-                            Text { visible: ver.on; anchors.baseline: parent.children[0].baseline; text: "使用中"; color: M3.accent; font.pixelSize: M3.tMicro }
-                        }
-                        Text { width: parent.width; elide: Text.ElideRight; text: ver.modelData.desc; color: M3.dim; font.pixelSize: M3.tMicro }
-                    }
-                    MouseArea { id: verHit; anchors.fill: parent; hoverEnabled: true; cursorShape: ver.on ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: if (!ver.on) { page.target = ver.modelData; swapDlg.open() } }
-                }
-            }
-        }
     }
 
     Block {
@@ -150,18 +116,6 @@ Column {
         Pref {
             title: "減少動態效果"; desc: "關掉水波、彈跳和轉場"; icon: "animation"
             Toggle { checked: Backend.settings.reduceMotion === true; onToggled: (v) => Backend.updateSetting("reduceMotion", v) }
-        }
-    }
-
-    Dialog {
-        id: swapDlg
-        title: page.target ? "換成「" + page.target.label + "」？" : ""; icon: "restart_alt"; preferredWidth: 480
-        subtitle: "程式會關掉再重新打開，大約幾秒鐘。" + (Backend.terminalCount > 0 ? "開著的 " + Backend.terminalCount + " 個終端機會結束。" : "") + "想換回來，到「設定、外觀、介面版本」再選一次就好。"
-        Row {
-            width: parent.width; spacing: 8
-            Btn { text: "取消"; kind: "text"; onClicked: swapDlg.close() }
-            FillSpacer {}
-            Btn { text: "更換並重新打開"; icon: "restart_alt"; onClicked: { swapDlg.close(); Shell.switchUi(page.target.id) } }
         }
     }
 }

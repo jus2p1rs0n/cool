@@ -13,7 +13,7 @@ Item {
     property string section: cats.some(function (c) { return c.id === Backend.debugSection }) ? Backend.debugSection : "appearance"
 
     readonly property var cats: [
-        { id: "appearance", name: "外觀", icon: "palette", desc: "介面版本、主題和字體", file: "Appearance" },
+        { id: "appearance", name: "外觀", icon: "palette", desc: "主題、配色和字體", file: "Appearance" },
         { id: "terminal", name: "終端機", icon: "terminal", desc: "字型、位置和配色", file: "Terminal" },
         { id: "workspace", name: "工作區", icon: "space_dashboard", desc: "導覽、啟動、視窗", file: "Workspace" },
         { id: "pet", name: "寵物", icon: "pets", desc: "名字、造型和提醒", file: "Pet" },
