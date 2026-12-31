@@ -242,6 +242,7 @@ Item {
                             { t: "重新讀取帳號與課程", i: "refresh", f: function () { Backend.refresh() } },
                             { t: M3.dark ? "換成淺色" : "換成深色", i: M3.dark ? "light_mode" : "dark_mode", f: function () { bar.win.toggleDark() } },
                             { t: "帶我走一圈", i: "pets", f: function () { bar.win.openGuide() } },
+                            { t: "加入 Discord 群組", i: "group", f: function () { Qt.openUrlExternally("https://discord.gg/s7drbapz3F") } },
                             { t: "使用導覽", i: "help", k: "F1", f: function () { bar.win.openTour() } }
                         ]
                         delegate: Rectangle {

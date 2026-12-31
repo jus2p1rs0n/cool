@@ -252,10 +252,11 @@ CMD_HELP = {
   列出不在一般說明裡的 slash 指令。
 {YELLOW}內容{RESET}
   /IG          顯示製作者 IG 名稱與主頁面
+  /DC          顯示 Discord 群組與邀請連結
   /INEEDLINK   顯示所有課程連結的收藏文件
 {YELLOW}範例{RESET}
-  {CYAN}cool -H{RESET}    {CYAN}/IG{RESET}    {CYAN}/INEEDLINK{RESET}
-{YELLOW}相關{RESET}  /IG -h、/INEEDLINK -h 看各自說明""",
+  {CYAN}cool -H{RESET}    {CYAN}/IG{RESET}    {CYAN}/DC{RESET}    {CYAN}/INEEDLINK{RESET}
+{YELLOW}相關{RESET}  /IG -h、/DC -h、/INEEDLINK -h 看各自說明""",
 
     "version": f"""{CYAN}cool -v / cool --version{RESET}  顯示版本
 {YELLOW}用法{RESET}
@@ -543,6 +544,15 @@ CMD_HELP = {
 {YELLOW}範例{RESET}
   {CYAN}/IG{RESET}
 {YELLOW}相關{RESET}  cool -H 列出隱藏指令｜/INEEDLINK""",
+
+    "dc": f"""{CYAN}/DC{RESET}  Discord 群組
+{YELLOW}用法{RESET}
+  /DC
+{YELLOW}說明{RESET}
+  顯示 cool.PY 群組的邀請連結。公告、更新紀錄、錯誤回報、許願和揪團連線都在裡面。不需要登入，不接受參數。
+{YELLOW}範例{RESET}
+  {CYAN}/DC{RESET}
+{YELLOW}相關{RESET}  cool -H 列出隱藏指令｜/IG""",
 
     "ineedlink": f"""{CYAN}/INEEDLINK{RESET}  課程連結收藏
 {YELLOW}用法{RESET}

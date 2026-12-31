@@ -36,7 +36,7 @@ def _prompt() -> str:
 PROMPT = f"{CYAN}cool>{RESET} "                 # 預設值（舊程式碼還會引用）
 HISTORY_FILE = _BASE / ".cool_history"
 
-_SLASH_WORDS = r"clear|cls|c|passwd|pwd|exit|quit|q|help|h|IG|INEEDLINK|logo|story|pet|set|focus|doctor|update|changelog|tour"
+_SLASH_WORDS = r"clear|cls|c|passwd|pwd|exit|quit|q|help|h|IG|DC|INEEDLINK|logo|story|pet|set|focus|doctor|update|changelog|tour"
 
 # `| /timer 5` 當成 `> /timer 5`（容錯：使用者常把修飾符接在 | 後面）
 # 例外：後面接著 -h / --help 時是在查說明（`/clear | /at -h | /show -h`），仍然當成串接
@@ -161,7 +161,7 @@ def _run_with_groups(mgr, seg: str, groups: list[str]):
     return True
 
 
-_SLASH_NAMES = ("clear", "cls", "c", "passwd", "pwd", "exit", "quit", "q", "help", "h", "IG", "INEEDLINK", "logo", "story", "pet", "set", "focus", "doctor", "update", "changelog", "tour")
+_SLASH_NAMES = ("clear", "cls", "c", "passwd", "pwd", "exit", "quit", "q", "help", "h", "IG", "DC", "dc", "INEEDLINK", "logo", "story", "pet", "set", "focus", "doctor", "update", "changelog", "tour")
 
 
 def _run_slash(mgr: AccountManager, seg: str):
@@ -179,7 +179,7 @@ def _run_slash(mgr: AccountManager, seg: str):
 
 
 def _slash_core(mgr: AccountManager, seg: str):
-    """/clear /passwd /exit /help /IG /INEEDLINK。"""
+    """/clear /passwd /exit /help /IG /DC /INEEDLINK。"""
     parts = seg[1:].split()
     if not parts:
         return True
@@ -198,6 +198,10 @@ def _slash_core(mgr: AccountManager, seg: str):
     if not args and raw == "/IG":
         print("製作者IG：wzhe_1231")
         print("https://www.instagram.com/wzhe_1231/")
+        return True
+    if not args and cmd.lower() == "dc":
+        print("Discord 群組：cool.PY")
+        print("https://discord.gg/s7drbapz3F")
         return True
     if cmd.lower() == "story" and len(args) <= 1 and all(a.isdigit() for a in args):
         return show_story(int(args[0]) if args else 1)

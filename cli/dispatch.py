@@ -48,7 +48,7 @@ _ALIASES: dict[str, tuple[str, str]] = {
 # 說明查詢：cool -h /timer、cool /timer -h 都能看到對應說明
 _HELP_WORDS = {"/show": "show", "/timer": "timer", "/for": "timer", "/delay": "delay", "/at": "at", "/repeat": "repeat",
                "/clear": "clear", "/cls": "clear", "/exit": "exit", "/quit": "exit", "/q": "exit",
-               "/passwd": "passwd", "/pwd": "passwd", "/ig": "ig", "/ineedlink": "ineedlink", "/logo": "logo", "/story": "story", "/pet": "pet", "/set": "set", "/focus": "focus", "/doctor": "doctor", "/update": "update", "/changelog": "changelog", "/tour": "tour",
+               "/passwd": "passwd", "/pwd": "passwd", "/ig": "ig", "/dc": "dc", "/ineedlink": "ineedlink", "/logo": "logo", "/story": "story", "/pet": "pet", "/set": "set", "/focus": "focus", "/doctor": "doctor", "/update": "update", "/changelog": "changelog", "/tour": "tour",
                "&&": "chain", "|": "chain", ";": "chain", "sudo": "sudo", ">": "mod", "group": "group", "()": "group"}
 # slash 指令（不帶 / 的名稱）→ 說明鍵；repl 的 /xxx -h 與 cool /xxx -h 共用
 SLASH_HELP = {k[1:]: v for k, v in _HELP_WORDS.items() if k.startswith("/")}
@@ -112,6 +112,7 @@ def _invoke(mgr, kind: str, args: list[str]) -> bool:
         print(VERSION)
     elif kind == "hidden":
         print("  /IG                         顯示製作者 IG 名稱與主頁面")
+        print("  /DC                         顯示 Discord 群組與邀請連結")
         print("  /INEEDLINK                  顯示所有課程連結")
     return True
 
