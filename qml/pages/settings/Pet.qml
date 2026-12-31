@@ -30,6 +30,7 @@ Column {
         property bool furs: false
         property int beat: 0
         signal picked(string id)
+        signal wanted(string id, string label, int price)
         readonly property int cols: width >= 760 ? 8 : 4
         width: parent.width; spacing: 8; topPadding: 6; bottomPadding: 6
         Repeater {
@@ -38,25 +39,28 @@ Column {
                 id: tile
                 required property var modelData
                 readonly property bool on: tiles.current === modelData.id
+                readonly property bool sold: modelData.price > 0          // 還沒用積分換
+                function choose() { if (sold) tiles.wanted(modelData.id, modelData.label, modelData.price); else tiles.picked(modelData.id) }
                 width: Math.floor((tiles.width - (tiles.cols - 1) * tiles.spacing) / tiles.cols); height: 108
                 activeFocusOnTab: true
-                Keys.onSpacePressed: tiles.picked(modelData.id)
+                Keys.onSpacePressed: choose()
                 transform: Jelly { target: tile; pressed: hit.pressed }
                 Milk { visible: tile.on; anchors.fill: parent; radius: M3.rLg; fill: M3.dropA; fill2: M3.dropB; lift: 8; rim: 0.75 }
                 Rectangle { visible: !tile.on; anchors.fill: parent; radius: M3.rLg; color: M3.well }
                 PetView {
                     anchors.horizontalCenter: parent.horizontalCenter; y: 12; width: 80; height: 64
                     species: tiles.furs ? "" : tile.modelData.id
-                    fur: tiles.furs ? tile.modelData.id : ""
+                    fur: tiles.furs ? tile.modelData.id : tile.on ? "" : "auto"
+                    opacity: tile.sold ? 0.45 : 1
                     action: hit.containsMouse && !M3.calm ? "walk" : "idle"
                     frame: hit.containsMouse && !M3.calm ? tiles.beat : 0
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 9
-                    text: tile.modelData.id === "auto" ? "原色" : tile.modelData.label
+                    text: tile.sold ? tile.modelData.label + " " + tile.modelData.price : tile.modelData.label
                     color: tile.on ? M3.accentInk : M3.ink; font.pixelSize: M3.tLabel; font.weight: Font.Bold
                 }
-                StateLayer { id: hit; anchors.fill: parent; radius: M3.rLg; onClicked: tiles.picked(tile.modelData.id) }
+                StateLayer { id: hit; anchors.fill: parent; radius: M3.rLg; onClicked: tile.choose() }
                 FocusRing {}
             }
         }
@@ -266,10 +270,22 @@ Column {
     }
 
     Block {
-        title: "品種和毛色"
-        Tiles { beat: page.beat; model: star.kinds; current: page.look.species; onPicked: (id) => { Backend.updateSetting("petSpecies", id); jump.restart() } }
-        Text { visible: !page.look.tintable; text: page.look.label + "只有原本的毛色。"; color: M3.dim; font.pixelSize: M3.tLabel }
-        Tiles { visible: page.look.tintable; furs: true; beat: page.beat; model: star.furs; current: page.look.fur; onPicked: (id) => { Backend.updateSetting("petColor", id); jump.restart() } }
+        id: shop
+        title: "品種、毛色和皮膚"
+        desc: "你有 " + star.points + " 積分。標著數字的要用積分換，玩小遊戲就會有積分；皮膚換一次，每一種寵物都能穿"
+        property var want: null
+        Tiles { beat: page.beat; model: star.kinds; current: page.look.species; onPicked: (id) => { shop.want = null; Backend.updateSetting("petSpecies", id); jump.restart() } onWanted: (id, label, price) => shop.want = { fur: false, id: id, label: label, price: price } }
+        Tiles { furs: true; beat: page.beat; model: star.furs; current: page.look.fur; onPicked: (id) => { shop.want = null; Backend.updateSetting("petColor", id); jump.restart() } onWanted: (id, label, price) => shop.want = { fur: true, id: id, label: label, price: price } }
+        Pref {
+            visible: shop.want !== null
+            title: shop.want ? "換" + shop.want.label + (shop.want.fur ? "皮膚" : "") + "？" : ""
+            desc: !shop.want ? "" : star.points >= shop.want.price ? "要 " + shop.want.price + " 積分，換完還有 " + (star.points - shop.want.price) : "要 " + shop.want.price + " 積分，還差 " + (shop.want.price - star.points)
+            icon: "redeem"
+            Btn {
+                kind: "tonal"; text: "用積分換"; enabled: shop.want !== null && star.points >= shop.want.price
+                onClicked: { var w = shop.want; shop.want = null; page.notify(star.buy(w.fur, w.id)); jump.restart() }
+            }
+        }
     }
 
     Block {

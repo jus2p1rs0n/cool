@@ -95,7 +95,7 @@ def render(w: int, h: int, cursor, t: float, collapsed: set | None = None, note:
     else:
         detail = [cur.desc, "", f"預設：{st.show(cur, cur.default)}", f"設定值：{cur.key}"]
         if cur.kind in ("int", "choice"):
-            detail.append("範圍：" + (f"{cur.lo}～{cur.hi}{cur.unit}" if cur.kind == "int" else "、".join(l for _, l in cur.choices)))
+            detail.append("範圍：" + (f"{cur.lo}～{cur.hi}{cur.unit}" if cur.kind == "int" else "、".join(l + (f"（{p} 積分）" if (p := st.price(cur.key, v)) else "") for v, l in cur.choices)))
         elif cur.kind == "text":
             detail.append(f"輸入文字（最多 {cur.hi} 個字）；Enter 確認、Esc 取消、- 清掉改回預設")
     if wide:

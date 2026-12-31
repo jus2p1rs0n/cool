@@ -7,6 +7,7 @@ import difflib
 import json
 import os
 import time
+from pathlib import Path
 from dataclasses import dataclass, field
 
 from .paths import _BASE
@@ -36,9 +37,10 @@ class Node:
     children: tuple = ()
 
 
-from .pet_art import SPECIES, SPECIES_ORDER, TINT_LABELS
+from .pet_art import PRICES, SKINS, SPECIES, SPECIES_ORDER, TINT_LABELS
 
 SPECIES_CHOICES = tuple((k, SPECIES[k][0]) for k in SPECIES_ORDER)
+COLOR_CHOICES = (*TINT_LABELS, *((k, v[0]) for k, v in SKINS.items()))
 PET_SIZES = (("auto", "自動（依視窗高度）"), ("small", "小"), ("medium", "中"), ("large", "大"))
 SPEEDS = ((0.5, "0.5×"), (0.75, "0.75×"), (1.0, "1×"), (1.5, "1.5×"), (2.0, "2×"))
 PET_SPEEDS = (("slow", "慢慢走"), ("normal", "一般"), ("fast", "小跑步"))
@@ -108,7 +110,7 @@ TREE: tuple[Node, ...] = (
         Node("小寵物 Bit", "住在 CLI 裡的小貓", (
             Item("pet.always", "bool", False, "常駐漫遊", "小寵物一直待在 cool> 最下面自己散步、睡覺（等於 /pet always；會佔最下面 4 列）"),
             Item("pet.ambient", "bool", True, "偶爾路過", "沒有常駐時，在 cool> 指令跑完後偶爾有小寵物跑過一行"),
-            Item("pet.species", "choice", "cat", "品種", "貓、狗、兔、狐狸、熊貓、企鵝、小雞、史萊姆（/pet species 可以看每一種的樣子）", choices=SPECIES_CHOICES),
+            Item("pet.species", "choice", "cat", "品種", "/pet species 可以看每一種的樣子；有些要先在桌面程式用小遊戲的積分換", choices=SPECIES_CHOICES),
             Item("pet.name", "text", "", "名字", "幫牠取個名字（Enter 輸入，最多 12 個字）；留空就用這個品種的預設名字。/pet name 可以看建議、/pet name random 隨機取", hi=12),
             Item("pet.size", "choice", "auto", "大小", "常駐時的點陣大小：越大越細緻也越佔列數（小 5 列、中 7 列、大 9 列）；自動＝依視窗高度挑", choices=PET_SIZES),
             Item("pet.grab", "bool", True, "滑鼠可以抓牠", "在 cool> 輸入時用滑鼠抓起小寵物，拖過分隔線拉到上層空間丟著玩。注意：打開時終端機不會自己處理滑鼠，要選取文字請按住 Shift，滾輪捲動紀錄也暫時不能用（指令執行中不受影響）"),
@@ -118,7 +120,7 @@ TREE: tuple[Node, ...] = (
             Item("pet.react", "bool", True, "反應指令結果", "指令成功時開心、失敗時失落，並冒出對話泡泡；關掉就只是安靜散步"),
             Item("pet.gap", "int", 150, "出現間隔", "互動模式裡兩次出現至少相隔幾秒", lo=30, hi=3600, step=30, unit="秒"),
             Item("pet.story", "bool", True, "/story 裡自動出現", "播放製作故事到一半，牠會自己跑進來（關掉仍可按 C 叫牠）"),
-            Item("pet.color", "choice", "auto", "毛色", "小寵物的顏色，/story、/pet 與互動模式都會用（熊貓、企鵝固定原色）", choices=TINT_LABELS),
+            Item("pet.color", "choice", "auto", "毛色", "小寵物的顏色，/story、/pet 與互動模式都會用（熊貓、企鵝只能換皮膚）；皮膚要先在桌面程式用小遊戲的積分換", choices=COLOR_CHOICES),
         )),
         Node("製作故事 /story", "終端機動畫版的製作紀錄", (
             Item("story.auto", "bool", True, "自動播放", "開頭就自動播放；關掉則一開始是手動翻頁（空白鍵可切回自動）"),
@@ -183,12 +185,36 @@ def _valid(it: Item, v):
     return None
 
 
+_owned: tuple[float, frozenset] = (-9.0, frozenset())
+
+
+def price(key: str, v) -> int:
+    """要用幾積分換；0＝一開始就有，或已經在桌面程式換過了。"""
+    global _owned
+    cost = PRICES.get(v, 0) if key == "pet.species" else SKINS[v][1] if key == "pet.color" and v in SKINS else 0
+    if not cost:
+        return 0
+    if time.monotonic() - _owned[0] > 3:                       # 桌面程式的設定檔，只讀不寫
+        env = os.environ.get("COOL_DATA_DIR")
+        f = Path(env or Path(os.environ.get("APPDATA", str(Path.home()))) / "cool") / "settings.json"
+        try:
+            have = json.loads(f.read_text(encoding="utf-8")).get("petOwned", [])
+        except (OSError, ValueError, AttributeError):
+            have = []
+        _owned = (time.monotonic(), frozenset(x for x in have if isinstance(x, str)) if isinstance(have, list) else frozenset())
+    return 0 if (v if key == "pet.species" else f"skin:{v}") in _owned[1] else cost
+
+
+def locked_text(key: str, v) -> str:
+    return f"{dict(ITEMS[key].choices)[v]}要 {price(key, v)} 積分，先在桌面程式的「寵物」設定用小遊戲的積分換，換了這裡就能用"
+
+
 def get(key: str):
     it = ITEMS[key]
     if key == "pet.ambient" and os.environ.get("COOL_PET", "") == "0":
         return False
     v = _valid(it, _load().get(key))
-    return it.default if v is None else v
+    return it.default if v is None or price(key, v) else v
 
 
 def save() -> None:
@@ -250,6 +276,8 @@ def parse(it: Item, text: str):
     if it.kind == "choice":
         for val, lbl in it.choices:
             if t in (str(val).lower(), lbl.lower(), lbl.lower().rstrip("×x")):
+                if price(it.key, val):
+                    raise ValueError(locked_text(it.key, val))
                 return val
         raise ValueError("可選：" + "、".join(f"{v}（{lbl}）" for v, lbl in it.choices))
     try:
@@ -267,7 +295,7 @@ def nudge(it: Item, direction: int):
     if it.kind == "bool":
         return not v
     if it.kind == "choice":
-        vals = [c[0] for c in it.choices]
+        vals = [c[0] for c in it.choices if not price(it.key, c[0])]
         return vals[(vals.index(v) + direction) % len(vals)]
     if it.kind == "text":
         return v
@@ -287,4 +315,4 @@ def suggest_key(name: str) -> str | None:
     return m[0] if m else None
 
 
-__all__ = ["get", "put", "reset", "show", "parse", "nudge", "find", "ITEMS", "TREE", "Node", "walk", "leaves", "Item"]
+__all__ = ["get", "put", "reset", "show", "parse", "nudge", "find", "ITEMS", "TREE", "Node", "walk", "leaves", "Item", "price", "locked_text"]

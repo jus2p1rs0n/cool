@@ -399,7 +399,7 @@ def _preview_sheet(color: bool) -> list[str]:
         for k, sp in enumerate(chunk):
             art = pet_art.render(sp, "idle", "c", 1, 0.1, "medium")
             c.pixels(k * cw + 2, 0, art, pet_art.palette(sp, "auto"))
-            label = f"{pet_art.SPECIES[sp][0]}（{sp}）"
+            label = f"{pet_art.SPECIES[sp][0]}（{str(cost) + ' 積分' if (cost := cfg.price('pet.species', sp)) else sp}）"
             c.put(k * cw + max(0, (cw - 2 - sum(2 if ord(ch) > 127 else 1 for ch in label)) // 2), 7, label, "\033[1m")
         lines += c.lines(color)
     return lines
@@ -416,6 +416,9 @@ def _species(args: list[str]) -> bool:
     sp = pet_art.resolve(" ".join(args))
     if not sp:
         print(f"沒有「{' '.join(args)}」這個品種。可用：" + "、".join(f"{v[0]}（{k}）" for k, v in pet_art.SPECIES.items()))
+        return False
+    if cfg.price("pet.species", sp):
+        print(cfg.locked_text("pet.species", sp))
         return False
     cfg.put("pet.species", sp)
     print(f"好，現在是{pet_art.SPECIES[sp][0]}，名字：{_pet_name()}" + ("" if cfg.get("pet.name") else "（品種預設名；/pet name 可以自己取）"))

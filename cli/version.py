@@ -1,5 +1,5 @@
 """Application version information."""
 
-VERSION = "1.14.1"
+VERSION = "1.15.0"
 
 __all__ = ["VERSION"]
