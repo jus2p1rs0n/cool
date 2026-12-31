@@ -11,6 +11,8 @@ Item {
     readonly property var spots: ({ brand: brand, nav: nav, search: searchBtn, terminal: termBtn, account: chip })      // 引導時會亮起來的地方
     readonly property int h: 46
     readonly property int y0: 10
+    // 只能用一小塊螢幕時（框選使用範圍）：1 = 導覽只留圖示，2 = 再縮窄、品牌只留寵物，3 = 只留導覽和帳號
+    readonly property int tight: width < 560 ? 3 : width < 780 ? 2 : width < 1000 ? 1 : 0
     property real capRoom: 0                  // 右上角留給視窗按鈕的寬度（由主視窗設定）
     readonly property var acc: Backend.accounts.length > 0 ? Backend.accounts[Backend.selected] || null : null
     readonly property color stateColor: !acc ? M3.c.outline : acc.cookie === "valid" ? M3.c.success : acc.cookie === "expired" ? M3.c.error : M3.c.warning
@@ -18,10 +20,11 @@ Item {
     // ── 品牌 ──
     Glass {
         id: brand
-        x: 14; y: bar.y0; width: brandRow.width + 30; height: bar.h
+        visible: bar.tight < 3
+        x: 14; y: bar.y0; width: brandRow.width + (bar.tight > 1 ? 16 : 30); height: bar.h
         Row {
             id: brandRow
-            x: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+            x: bar.tight > 1 ? 8 : 14; anchors.verticalCenter: parent.verticalCenter; spacing: 8
             PetView {
                 id: mascot
                 visible: Backend.settings.petEnabled !== false
@@ -30,7 +33,7 @@ Item {
                 action: hops > 0 ? "happy" : brandHit.containsMouse ? "idle" : "sit"
                 Timer { interval: 200; repeat: true; running: mascot.hops > 0 || brandHit.containsMouse; onTriggered: { mascot.frame++; if (mascot.hops > 0) mascot.hops-- } }
             }
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "cool"; color: M3.ink; font.family: M3.round; font.weight: Font.Bold; font.pixelSize: 22 }
+            Text { visible: bar.tight < 2 || !mascot.visible; anchors.verticalCenter: parent.verticalCenter; text: "cool"; color: M3.ink; font.family: M3.round; font.weight: Font.Bold; font.pixelSize: 22 }
         }
         MouseArea {
             id: brandHit
@@ -45,7 +48,7 @@ Item {
         id: nav
         width: tabs.width + 12; height: bar.h
         y: bar.y0
-        x: Math.max(brand.x + brand.width + 8, Math.min((bar.width - width) / 2, tools.x - width - 8))
+        x: Math.max(brand.visible ? brand.x + brand.width + 8 : 8, Math.min((bar.width - width) / 2, tools.x - width - 8))
         reachX: Math.max(0, (toast.w - width) / 2) + 6
         reachY: 66
         melt: 20
@@ -69,9 +72,9 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property bool on: bar.tabAt === index
-                    readonly property bool showText: bar.win.navLabels && (!bar.win.navHoverOnly || on || hit.containsMouse)
+                    readonly property bool showText: bar.win.navLabels && bar.tight === 0 && (!bar.win.navHoverOnly || on || hit.containsMouse)
                     readonly property bool showIcon: on || !showText
-                    width: content.width + (showText ? 30 : 24); height: tabs.height
+                    width: content.width + (showText ? 30 : bar.tight > 2 ? 10 : bar.tight > 1 ? 13 : 24); height: tabs.height
                     onXChanged: nav.reg(index, x, width)
                     onWidthChanged: nav.reg(index, x, width)
                     Component.onCompleted: nav.reg(index, x, width)
@@ -143,8 +146,8 @@ Item {
         Row {
             id: toolRow
             x: 6; anchors.verticalCenter: parent.verticalCenter; spacing: 1
-            IconBtn { id: searchBtn; icon: "search"; tip: "搜尋與快速指令（Ctrl K）"; size: 36; iconSize: 21; color: M3.ink; onClicked: bar.win.launcherOpen = true }
-            IconBtn { id: termBtn; icon: "terminal"; tip: "終端機（Ctrl `）"; size: 36; iconSize: 21; color: active ? M3.accent : M3.ink; active: bar.win.termOpen; onClicked: bar.win.termOpen = !bar.win.termOpen }
+            IconBtn { id: searchBtn; visible: bar.tight < 3; icon: "search"; tip: "搜尋與快速指令（Ctrl K）"; size: 36; iconSize: 21; color: M3.ink; onClicked: bar.win.launcherOpen = true }
+            IconBtn { id: termBtn; visible: bar.tight < 3; icon: "terminal"; tip: "終端機（Ctrl `）"; size: 36; iconSize: 21; color: active ? M3.accent : M3.ink; active: bar.win.termOpen; onClicked: bar.win.termOpen = !bar.win.termOpen }
             IconBtn {
                 visible: bar.width >= 1180
                 icon: M3.dark ? "light_mode" : "dark_mode"; tip: M3.dark ? "換成淺色" : "換成深色"; size: 36; iconSize: 21; color: M3.ink

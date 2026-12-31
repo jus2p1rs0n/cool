@@ -75,7 +75,8 @@ Window {
     property bool big: false                         // 收起來之前是不是放大的；show() 會把放大的視窗變回小的，所以自己記
     onVisibilityChanged: (now) => { if (now === Window.Maximized || now === Window.Windowed) big = now === Window.Maximized }
     function showFull() {                            // 從寵物或系統匣叫出完整視窗
-        if (visibility === Window.Hidden || visibility === Window.Minimized) { if (big) showMaximized(); else showNormal() }
+        if (moved) { moved = false; showNormal(); place() }
+        else if (visibility === Window.Hidden || visibility === Window.Minimized) { if (big) showMaximized(); else showNormal() }
         raise(); requestActivate()
     }
     function unlockWith(text) {
@@ -96,12 +97,21 @@ Window {
         var s = Backend.settings, a = Shell.workArea(win)
         var keep = s.rememberWindow !== false && s.windowWidth > 0
         var w = Math.min(keep ? s.windowWidth : 1440, a.width - 24), h = Math.min(keep ? s.windowHeight : 900, a.height - 24)
+        minimumWidth = Math.min(1060, a.width - 24); minimumHeight = Math.min(640, a.height - 24)      // 只能用一小塊螢幕時，視窗也要放得進去
         width = Math.max(minimumWidth, w); height = Math.max(minimumHeight, h)
         x = keep ? Math.max(a.x, Math.min(a.x + a.width - width, s.windowX)) : a.x + (a.width - width) / 2
         y = keep ? Math.max(a.y, Math.min(a.y + a.height - height, s.windowY)) : a.y + (a.height - height) / 2
         if (keep && s.windowMaximized !== undefined ? s.windowMaximized === true : a.height < 820) showMaximized()
         else show()
     }
+    Connections {
+        target: Shell
+        function onAreaChanged() {
+            if (win.visibility === Window.Hidden || win.visibility === Window.Minimized) { win.moved = true; return }
+            win.showNormal(); win.place()
+        }
+    }
+    property bool moved: false                       // 收起來的時候換過使用範圍，下次打開再放好
     function keepPlace() {
         if (visibility === Window.Hidden || visibility === Window.Minimized) return
         Backend.updateSetting("windowMaximized", visibility === Window.Maximized)
@@ -255,7 +265,7 @@ Window {
     }
 
     // ───────── 浮在上面的外殼 ─────────
-    StatusPill { win: win; visible: win.statusOn; x: Math.round((parent.width - width) / 2); y: parent.height - height - 9 }
+    StatusPill { win: win; visible: win.statusOn && win.width >= 560; x: Math.round((parent.width - width) / 2); y: parent.height - height - 9 }
     TopBar { id: topBar; win: win; anchors.fill: parent; capRoom: caption.width + 8 }
 
     // 對話框與指令面板都放在這一層

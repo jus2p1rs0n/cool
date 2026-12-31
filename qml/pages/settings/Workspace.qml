@@ -92,6 +92,12 @@ Column {
             Toggle { checked: Backend.settings.rememberWindow !== false; onToggled: (v) => Backend.updateSetting("rememberWindow", v) }
         }
         Pref {
+            title: "使用範圍"; desc: "螢幕有一塊壞掉時，框出看得到的地方，視窗、小遊戲和寵物都只開在裡面"; icon: "select"
+            Chip { visible: Shell.areaOn; text: Shell.areaText; icon: "check_circle"; tone: M3.alpha(M3.c.success, 0.14); onTone: M3.c.success }
+            Btn { visible: Shell.areaSaved; text: Shell.areaOn ? "改回整個螢幕" : "用上次的框"; kind: "text"; small: true; onClicked: Shell.useArea(!Shell.areaOn) }
+            Btn { text: Shell.areaSaved ? "重新框選" : "框選"; kind: "outlined"; small: true; onClicked: Shell.pickArea() }
+        }
+        Pref {
             title: "關閉時收到系統匣"; desc: "按關閉只是收起來，寵物繼續待在桌面。要完全結束，在系統匣的圖示上按右鍵"; icon: "minimize"
             Toggle { checked: Backend.settings.closeToTray !== false; onToggled: (v) => Backend.updateSetting("closeToTray", v) }
         }

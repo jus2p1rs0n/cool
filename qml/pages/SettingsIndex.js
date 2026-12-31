@@ -45,6 +45,7 @@ var all = [
     {"t": "視窗", "d": "", "s": "workspace", "i": "tune"},
     {"t": "介面縮放", "d": "整體放大或縮小文字", "s": "workspace", "i": "zoom_in"},
     {"t": "記住視窗大小和位置", "d": "下次打開時放回原來的地方", "s": "workspace", "i": "aspect_ratio"},
+    {"t": "使用範圍", "d": "螢幕有一塊壞掉時，框出看得到的地方，視窗、小遊戲和寵物都只開在裡面", "s": "workspace", "i": "select"},
     {"t": "關閉時收到系統匣", "d": "按關閉只是收起來，寵物繼續待在桌面。要完全結束，在系統匣的圖示上按右鍵", "s": "workspace", "i": "minimize"},
     {"t": "日期與時間", "d": "", "s": "workspace", "i": "tune"},
     {"t": "介面語言", "d": "", "s": "workspace", "i": "language"},

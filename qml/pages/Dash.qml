@@ -77,7 +77,7 @@ Page {
                     : root.ratio >= 1 ? "這個月已經滿 " + (root.threshold / 60).toFixed(root.threshold % 60 ? 1 : 0) + " 小時，達標了"
                     : "已經 " + Math.floor(root.ratio * 100) + "%，再 " + M3.hm(root.threshold - root.monthMin) + "就滿 " + (root.threshold / 60).toFixed(root.threshold % 60 ? 1 : 0) + " 小時"
             },
-            Text { anchors.right: parent.right; anchors.rightMargin: 34 + 40; y: 34 + 32; text: root.dateText; font.pixelSize: M3.tBody; opacity: 0.82 },
+            Text { visible: tank.width >= 560; anchors.right: parent.right; anchors.rightMargin: 34 + 40; y: 34 + 32; text: root.dateText; font.pixelSize: M3.tBody; opacity: 0.82 },
             Row {
                 x: 34 + 36; y: tank.height + 34 - tank.px * 1.115 - 4 - Math.max(0, 18 - tank.px * 0.08)      // 字小的時候離底遠一點
                 Repeater {

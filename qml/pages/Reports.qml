@@ -219,6 +219,15 @@ Page {
         }
     }
 
+    // ── 走勢 ──
+    TrendCurve {
+        visible: Backend.reports.length > 1
+        width: parent.width
+        source: root.byMonth; goal: Backend.settings.showThreshold !== false ? root.threshold : 0; goalText: root.thresholdText
+        updated: Backend.reportUpdated
+        onPicked: (month) => root.jumpTo(month)
+    }
+
     // ── 歷月液柱 ──
     Sheet {
         id: chart

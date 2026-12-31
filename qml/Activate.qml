@@ -11,7 +11,7 @@ Window {
     readonly property string st: License.state
     readonly property bool asking: st === "none" || st === "sending"
     property bool typing: false
-    Component.onCompleted: { M3.backdrop = back; M3.overlay = win.contentItem; show() }
+    Component.onCompleted: { M3.backdrop = back; M3.overlay = win.contentItem; const a = Shell.workArea(win); minimumWidth = Math.min(460, a.width); minimumHeight = Math.min(520, a.height - 40); height = Math.min(height, a.height - 40); x = a.x + (a.width - width) / 2; y = a.y + (a.height - height) / 2 + 16; show() }
 
     Item { id: back; anchors.fill: parent; Pool { anchors.fill: parent; shift: 1 } }
     Sheet {
