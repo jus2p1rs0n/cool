@@ -6,7 +6,8 @@ from ..colors import *
 from ..security import *
 from ..accounts import *
 from ..ui import *
-from ..playwright_log import attach_context_logging, launch_browser, playwright_session
+from ..playwright_log import playwright_session
+from ..zone import open_zone, read_cookies, renew
 from ..modifiers import get_current as _current_mods, format_duration
 from .. import settings as _cfg
 import html
@@ -895,6 +896,17 @@ def _wait_with_timer(page, seconds: int, count: int) -> None:
     else:
         note("INFO", "計時結束，自動關閉瀏覽器。")
 
+def _asks_login(page) -> bool:
+    return "login" in page.url.lower() or "logintoken" in page.content()[:2000]
+
+def _close_page(context, page) -> None:
+    """關掉一頁。最後一頁不關：專屬環境關掉最後一頁，整個瀏覽器會跟著結束。"""
+    try:
+        if len(context.pages) > 1:
+            page.close()
+    except Exception:
+        pass
+
 def _run_course_urls(mgr: "AccountManager", urls_queue: list[str], show_browser: bool, timer: int | None = None) -> None:
     accounts = mgr.list_accounts()
     if not accounts:
@@ -910,27 +922,8 @@ def _run_course_urls(mgr: "AccountManager", urls_queue: list[str], show_browser:
     if not cookie_path or not cookie_path.is_file():
         note("ERR", f"找不到帳號 {selected_account['name']} 的 Cookie，請重新登入。")
         return
-    pw_cookies = []
     try:
-        for line in cookie_path.read_text(encoding="utf-8").splitlines():
-            is_http_only = line.startswith("#HttpOnly_")
-            if is_http_only:
-                line = line[len("#HttpOnly_"):]
-            elif not line or line.startswith("#"):
-                continue
-            fields = line.split("\t")
-            if len(fields) < 7:
-                continue
-            domain, _, path, secure, expiry, name, value = fields[:7]
-            try:
-                expires = int(expiry)
-            except ValueError:
-                expires = -1
-            pw_cookies.append({
-                "name": name, "value": value, "domain": domain.lstrip("."), "path": path or "/",
-                "secure": secure.upper() == "TRUE", "httpOnly": is_http_only,
-                "expires": expires if expires > 0 else -1, "sameSite": "Lax",
-            })
+        pw_cookies = read_cookies(cookie_path)
     except OSError as error:
         note("ERR", f"讀取 Cookie 失敗：{error}")
         return
@@ -943,13 +936,14 @@ def _run_course_urls(mgr: "AccountManager", urls_queue: list[str], show_browser:
     status_line("啟動 Playwright", "WORK")
     try:
         with playwright_session() as playwright:
-            browser = launch_browser(playwright, headless=not show_browser)
+            browser, context, own = open_zone(playwright, selected_account["email"], show_browser, pw_cookies, **_CONTEXT_OPTS)
             try:
-                # 有頭：頁面大小跟著視窗走（不固定 1280x720），視窗被嵌進應用程式縮放時內容才會跟著變
-                context = browser.new_context(**_CONTEXT_OPTS, **({"no_viewport": True} if show_browser else {}))
-                attach_context_logging(context)
-                if pw_cookies:
-                    context.add_cookies(pw_cookies)
+                if own:
+                    note("INFO", f"使用 {selected_account['name']} 的專屬環境")
+                elif _cfg.get("login.keep_profile"):
+                    note("NOTICE", f"{selected_account['name']} 的專屬環境正在別的視窗使用，這次改用一次性的環境")
+                blank = list(context.pages)         # 專屬環境一打開就有的空白頁
+                renewed = None                      # 這一輪續登過沒有；只試一次
                 opened_pages = []
                 print(f"\n正在開啟 {len(urls_queue)} 個連結...\n")
                 for index, url in enumerate(urls_queue, 1):
@@ -957,19 +951,29 @@ def _run_course_urls(mgr: "AccountManager", urls_queue: list[str], show_browser:
                     try:
                         page.goto(url, wait_until="domcontentloaded", timeout=25_000)
                         page.wait_for_timeout(1000)
+                        if _asks_login(page) and renewed is None and (own or show_browser):
+                            note("INFO", "網站的登入過期了，用專屬環境自動續登")
+                            renewed = renew(context, selected_account["email"], cookie_path, ask=show_browser)
+                            if renewed:
+                                page.goto(url, wait_until="domcontentloaded", timeout=25_000)
+                                page.wait_for_timeout(1000)
                         title = page.title().split("|")[0].strip() or url
-                        if "login" in page.url.lower() or "logintoken" in page.content()[:2000]:
-                            note("WARN", f"[{index}] Cookie 可能失效，已關閉登入頁：{url}")
-                            page.close()
+                        if _asks_login(page):
+                            note("WARN", f"[{index}] 沒有登入，已關閉登入頁：{url}")
+                            _close_page(context, page)
                         else:
                             opened_pages.append(page)
                             status_line(f"[{index}] {title[:40]}", "OK")
                     except Exception as error:
                         note("WARN", f"[{index}] 載入失敗：{error}")
-                        page.close()
+                        _close_page(context, page)
                 if not opened_pages:
                     note("ERR", "沒有成功開啟任何課程連結。")
+                    if not renewed:
+                        note("NOTICE", "Google 要重新驗證：執行 cool -l 選這個帳號登入一次，之後就會自動續登")
                     return
+                for page in blank:
+                    _close_page(context, page)
                 if timer:
                     _wait_with_timer(opened_pages[0], timer, len(opened_pages))
                 else:

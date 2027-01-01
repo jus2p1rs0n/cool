@@ -69,7 +69,7 @@ Window {
         else toastWith("沒辦法在桌面建立捷徑，請確認桌面資料夾可以寫入", "error")
     }
     function openTour() { tour.open() }
-    function openGuide(to) { guide.start(); while (guide.index < (to || 0)) guide.step(1) }
+    function openGuide(to) { guide.start(); if (to > 0) guide.go(to) }
     function pageItem(i) { const s = slots.itemAt(i); return s ? s.item : null }
     function welcomed() { Backend.updateSetting("tourSeen", true); deskTimer.start() }
     property bool big: false                         // 收起來之前是不是放大的；show() 會把放大的視窗變回小的，所以自己記
@@ -358,5 +358,5 @@ Window {
         onWantsTour: tour.open()
     }
     LockScreen { win: win; anchors.fill: parent; z: 300 }
-    Caption { id: caption; win: win; z: 400 }
+    Caption { id: caption; win: win; z: 400; opacity: guide.shown ? 0.35 : 1 }        // 引導時變暗，免得看起來像在介紹它；照樣按得到
 }

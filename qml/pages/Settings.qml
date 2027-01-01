@@ -8,6 +8,7 @@ import "SettingsIndex.js" as Index
 Item {
     id: root
     readonly property bool slim: width < 900        // 終端機開在右邊時：分類變成一排膠囊放在上面
+    readonly property var spots: ({ list: root.slim ? q : list })
     signal navigate(int page)
     signal notify(string text)
     property string section: cats.some(function (c) { return c.id === Backend.debugSection }) ? Backend.debugSection : "appearance"

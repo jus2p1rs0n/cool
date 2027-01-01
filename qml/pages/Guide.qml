@@ -11,44 +11,113 @@ Item {
     property bool shown: false
     property int index: -1                      // -1：選擇要怎麼開始
     readonly property var pet: Backend.settings.petEnabled !== false ? face.look : ({ name: "cool", label: "" })
+    readonly property bool hasAcc: Backend.accounts.length > 0
+    readonly property bool hasCourse: Backend.courses.length > 0
+    readonly property int months: Backend.reports.length
+
+    // 一步只講一個東西，亮的就是它（on）。畫面上還沒有的東西就不講（need 是 false）。
+    // more：一行一件事，直線前面是粗體的名稱
     readonly property var stops: [
-        { page: 0, on: function () { return bar.spots.brand }, t: "我是" + pet.name, s: "你的桌面夥伴" + (pet.label ? "，一隻" + pet.label : "") + "。不管在哪一頁，點這裡就會回到工作台：本月時數、要做的事都在那裡。" },
-        { page: 0, on: function () { return bar.spots.nav }, t: "七個頁面在這排", s: "帳號、課程、報表、網路、瀏覽器和設定，點一下就換過去。有小圓點的，代表那一頁有事要處理。" },
-        { page: 1, on: spotOf, t: "第一步：連結帳號", s: "按這裡登入 Cool English。登入在真正的瀏覽器裡進行，驗證由你自己操作，成功後才會記住。" },
-        { page: 2, on: spotOf, t: "第二步：加入課程", s: "把課程網址貼進來，一次貼很多個也可以。分好類之後，整組一起打開。" },
-        { page: 3, on: spotOf, t: "第三步：看時數", s: "按這裡取得每個月的學習時數，跟門檻比一比，就知道還差多少。" },
-        { page: 0, on: function () { return bar.spots.search }, t: "找不到就搜尋", s: "頁面、課程、設定和動作都找得到。快捷鍵是 Ctrl K。" },
-        { page: 0, on: function () { return bar.spots.terminal }, t: "也能用打字的", s: "這裡會打開終端機，直接輸入 cool 指令。第一次用可以輸入 /⁠tour，那邊也有引導。" },
-        { page: 0, on: function () { return bar.spots.account }, t: "帳號與說明", s: "切換帳號、換深淺色都在這裡。想再看一次引導，或看完整的使用導覽，也從這裡打開。" },
-        { page: 0, on: null, t: "最後，記得來找我", s: "視窗關掉後，我還會待在桌面底部。點我一下打開小面板，按右鍵有小遊戲和專注鐘；工作列右下角的小圖示，則用來管整個程式。" }
-    ]
-    readonly property var stop: index >= 0 ? stops[index] : null
-    readonly property bool last: index === stops.length - 1
+        { c: "總覽", page: 0, on: bar.spots.nav, t: "全部功能都在這一排", s: "cool 分成七個頁面，點名字就換過去。",
+          more: ["工作台|一打開先看這個月讀了多久", "帳號|登入 Cool English，可以放好幾個帳號", "課程|把課程網址存起來，一次全部打開", "報表|每個月的學習時數，和目標比一比", "網路、瀏覽器、設定|看過程、看開著的課程、改外觀", "小圓點|紅色是有帳號要重新登入，綠色是有工作正在跑"] },
+        { c: "總覽", page: 0, on: bar.spots.brand, t: "迷路了就點這裡", s: "不管在哪一頁，點「cool」都會回到工作台。" },
+
+        { c: "工作台", page: 0, on: spot("tank"), t: "這缸水就是你這個月的進度", s: hasAcc ? "大大的數字是這個月在 Cool English 停留的時間：時、分、秒。" : "連結帳號以後，這裡會顯示這個月在 Cool English 停留的時間。現在還沒有資料，所以是 0。",
+          more: ["水位|越接近目標，水就越高；滿了就是達標", "標題下面那行字|直接告訴你還差幾小時幾分", "目標|一開始是 12 小時，可以到「設定、報表」改成老師規定的時數"] },
+        { c: "工作台", page: 0, on: spot("fetch"), t: hasAcc ? "按這裡抓最新的時數" : "第一次用，從這裡開始", s: hasAcc ? "數字不是即時的。讀完課程後按一下，才會向網站拿最新的時間。" : "按「連結帳號」，會帶你到登入的地方。連結好之後，這顆按鈕會變成「取得本月報表」。" },
+        { c: "工作台", page: 0, on: spot("beads"), t: "四張小卡是捷徑", s: "每一張都能點，會直接跳到那一頁。",
+          more: ["帳號|有幾個、有沒有要重新登入的", "課程網址|存了幾個、總共開過幾次", "月報表|抓到幾個月的資料", "網路紀錄|最近一次工作是什麼時候"] },
+
+        { c: "帳號", page: 1, on: hasAcc ? spot("add") : spot("form"), t: hasAcc ? "要加帳號就按這裡" : "在這裡登入你的帳號", s: hasAcc ? "按下去會展開表單，填好再按「登入並連結」。" : "填好之後按「登入並連結」，就會打開瀏覽器幫你登入。",
+          more: ["帳號和密碼|登入 Cool English 用的學校 Google 信箱", "顯示名稱|自己取的，方便分辨，可以不填", "有頭|看得到瀏覽器。第一次登入、要手機確認時選這個", "無頭|在背景登入，不會跳出視窗", "登入成功才會儲存|失敗的話什麼都不會留下"] },
+        { c: "帳號", page: 1, need: hasAcc, on: spot("list"), t: "你的帳號都列在這裡", s: "點一個就換成用它。開課程、查時數，都用選到的這個。",
+          more: ["綠色「登入有效」|可以直接用", "紅色「已過期」|網站要你重新登入", "右邊三顆小按鈕|檢查還有沒有效、改名字、移除"] },
+        { c: "帳號", page: 1, need: hasAcc, on: spot("login"), t: "過期了怎麼辦", s: "通常不用管，開課程或查時數時會先自動續登。",
+          more: ["無頭登入|自動續登沒成功時，先試這個", "有頭登入|Google 要你確認是本人時，用這個在視窗裡完成", "檢查 Cookie|只問網站現在還算不算登入，不會重新登入"] },
+
+        { c: "課程", page: 2, on: spot("add"), t: "把課程網址存進來", s: "到 Cool English 複製課程的網址，按「新增網址」貼上就好。",
+          more: ["一次貼很多個|夾著其他文字也沒關係，會自己挑出網址", "分類|例如「影片」「學習」，之後可以整類一起打開", "別名|自己取的名字，可以不填"] },
+        { c: "課程", page: 2, need: hasCourse, on: spot("group"), t: "整類課程一次打開", s: "同一類的課程放在一起，點名稱可以展開，看到每一個網址。",
+          more: ["全部有頭|打開看得到的瀏覽器，自己操作課程時用", "全部無頭|在背景打開，看不到視窗；要停就到「網路」頁按「終止」", "鉛筆和垃圾桶|改分類名稱、刪掉整類"] },
+        { c: "課程", page: 2, on: spot("who"), t: "打開前，先看是用哪個帳號", s: hasAcc ? "課程會用這裡寫的帳號打開，時數也算在它身上。要換人，點右上角的頭像。" : "連結帳號後，這裡會寫著課程要用誰的身分打開。時數就算在那個帳號身上。" },
+        { c: "課程", page: 2, on: spot("kinds"), t: "有些連結不會算時數", s: "這裡可以檢查每個連結是哪一種，免得白讀。",
+          more: ["先選年級|國小、國中、普高、技高能看的課程不一樣", "檢查清單裡的連結|只檢查你存的這些", "不記錄的自動移開|打開後，不算時數的連結會集中到另一類"] },
+
+        { c: "報表", page: 3, on: spot("fetch"), t: "按這裡更新時數", s: "會用現在選到的帳號，向 Cool English 拿每個月的學習時數。" + (months > 0 ? "" : "拿到之後，這一頁會出現本月進度、走勢圖和每月明細。") },
+        { c: "報表", page: 3, need: months > 0, on: spot("month"), t: "這個月讀了多少", s: "左邊的水球是完成幾成，右邊是實際的時間。",
+          more: ["還差多少|寫在時間下面，達標後會改成超過多少", "影片|看影片的時間", "學習|做練習、閱讀這些活動的時間"] },
+        { c: "報表", page: 3, need: months > 1, on: spot("trend"), t: "看自己有沒有進步", s: "每個點是一個月，線往上就是讀得比較多。",
+          more: ["橫的虛線|每個月的目標", "右上角的按鈕|改看總時數、影片或學習", "點一個月|會跳到下面那個月的詳細數字"] },
+        { c: "報表", page: 3, need: months > 0, on: spot("out"), t: "要交給老師就匯出", s: "把時數存成檔案，可以選文字檔、JSON 或 CSV。CSV 能用 Excel 打開。" },
+
+        { c: "網路", page: 4, on: spot("list"), t: "每一次工作都記在這裡", s: "登入、開課程、更新報表，做過什麼都查得到。平常不用看，出問題時再來。",
+          more: ["正在運行|現在還在跑的工作。點進去按「終止」就會停", "歷史紀錄|以前做過的，點一筆，右邊會顯示過程", "登入或更新失敗|來這裡看是哪一步沒過"] },
+
+        { c: "瀏覽器", page: 5, on: spot("stage"), t: "打開的課程會排在這裡", s: "用「有頭」打開的瀏覽器，會收進這一頁，不會散在桌面上。",
+          more: ["一個大的配幾個小的|點小的，就會換上來變大", "彈出全部|變回一般的瀏覽器視窗", "全部關閉|一次關掉所有課程"] },
+
+        { c: "設定", page: 6, on: spot("list"), t: "想改什麼，先選分類", s: "點左邊的分類，右邊就會換內容。改了馬上生效，不用按儲存。",
+          more: ["外觀|顏色、深淺色、字體大小", "寵物|換造型、名字，或把我關掉", "報表|每個月的目標時數", "隱私與更新|更新到新版、上鎖、清除資料", "找不到的話|在上面的搜尋框打字"] },
+
+        { c: "工具", page: 0, on: bar.spots.search, t: "懶得找，就用搜尋", s: "放大鏡可以搜尋頁面、課程、帳號和設定，點了就直接過去。快捷鍵是 Ctrl K。" },
+        { c: "工具", page: 0, on: bar.spots.terminal, t: "喜歡打指令的人用這個", s: "這是終端機。按鈕能做的事，這裡打字也能做；不會用也完全沒關係。",
+          more: ["cool -l|登入帳號", "cool -g|打開課程", "cool -t|查學習時數", "/tour|命令列版的新手引導"] },
+        { c: "工具", page: 0, on: bar.spots.account, t: "換帳號，還有找說明", s: "點頭像會打開選單。",
+          more: ["上半部|所有帳號，點一個就換過去", "帶我走一圈|再看一次這個介紹", "使用導覽|每個功能的完整說明，也可以按 F1", "加入 Discord 群組|有問題可以來問"] },
+
+        { c: "寵物", page: 0, need: Backend.settings.petEnabled !== false, on: null, t: "我平常在桌面上", s: "不用打開這個視窗，也能找我幫忙。我在螢幕下方走來走去。",
+          more: ["點我一下|頭上會出現小面板，看得到本月時數", "在我身上按右鍵|更新報表、開課程、專注鐘、小遊戲", "按住拖曳|把我放到別的地方"] },
+        { c: "寵物", page: 0, on: null, t: "關掉視窗，不等於結束", s: "按右上角的叉叉只是把視窗收起來。要再打開或真的結束，找工作列右下角的 cool 小圖示。",
+          more: ["點小圖示|打開我的小面板", "右鍵選「打開 cool」|把這個視窗叫回來", "右鍵選「結束 cool」|真的關掉整個程式"] }
+    ].filter(function (x) { return x.need !== false })
+    readonly property var chapters: { const out = []; stops.forEach(function (x, i) { if (!out.length || out[out.length - 1].c !== x.c) out.push({ c: x.c, at: i }) }); return out }
+    readonly property var stop: index >= 0 ? stops[Math.min(index, stops.length - 1)] : null
+    readonly property bool last: index >= stops.length - 1
     signal finished()
     signal wantsTour()
 
     function ask() { index = -1; hole = Qt.rect(width / 2, height / 2, 0, 0); shown = true; forceActiveFocus() }
     function start() { ask(); step(1) }
-    function close() { if (shown) { shown = false; finished() } }
+    function close() { if (shown) { unscroll(); shown = false; finished() } }
     function step(d) {
-        const to = index + d
-        if (to < 0) return
-        if (to >= stops.length) { close(); return }
-        index = to
+        if (index + d < 0) return
+        if (index + d >= stops.length) close(); else go(index + d)
+    }
+    function go(to) {
+        const next = Math.max(0, Math.min(stops.length - 1, to))
+        if (stop && stops[next].page !== stop.page) unscroll()      // 同一頁就從現在的位置捲過去
+        index = next
         win.launcherOpen = false
-        if (win.page !== stops[to].page) win.go(stops[to].page)
+        if (win.page !== stop.page) win.go(stop.page)
         face.hops = 6
         measure()
+        settle.restart()
     }
-    function spotOf() { const p = win.pageItem(guide.stop.page); return p && p.spot ? p.spot : null }
 
-    // 亮的那一塊；頁面滑進來、視窗改大小時會跟著走
+    // 頁面上叫這個名字的元件。頁面可能還沒載入，所以回傳函式，要量的時候才去找
+    function spot(name) { return function () { const p = win.pageItem(guide.stop.page), it = p && p.spots ? p.spots[name] : null; return typeof it === "function" ? it() : it || null } }
+    function target() { const on = stop ? stop.on : null; return typeof on === "function" ? on() : on }
+    function scroller() { const p = stop ? win.pageItem(stop.page) : null; return p && p.topMargin !== undefined && p.contentItem ? p : null }
+    function unscroll() { const p = scroller(); if (p) { roll.stop(); p.contentY = -p.topMargin } }
+    function reveal() {                         // 要講的東西在畫面外，或旁邊放不下說明，就把頁面捲過去
+        const p = scroller(), it = target()
+        if (!p || !it || typeof stop.on !== "function") return
+        const y = it.mapToItem(p.contentItem, 0, 0).y
+        if (talk.side !== "corner" && y >= p.contentY + p.topMargin && y + it.height <= p.contentY + p.height - 40) return
+        const low = -p.topMargin, high = Math.max(low, p.contentHeight + p.bottomMargin - p.height)
+        roll.target = p; roll.to = Math.max(low, Math.min(high, y - p.topMargin - 14)); roll.restart()
+    }
+    NumberAnimation { id: roll; property: "contentY"; duration: M3.calm ? 0 : 420; easing.type: Easing.OutCubic }
+    Timer { id: settle; interval: 420; onTriggered: if (guide.shown) guide.reveal() }      // 等頁面滑進來、排好版
+
+    // 亮的那一塊；頁面滑進來、視窗改大小時會跟著走。超出視窗的部分不算
     property rect hole: Qt.rect(0, 0, 0, 0)
     function measure() {
-        const it = stop && stop.on ? stop.on() : null
-        if (!it) { hole = Qt.rect(width / 2, height * 0.42, 0, 0); return }
-        const p = it.mapToItem(guide, 0, 0)
-        hole = Qt.rect(p.x - 8, p.y - 8, it.width + 16, it.height + 16)
+        const it = target()
+        if (!it || !it.visible || it.width < 1) { hole = Qt.rect(width / 2, height * 0.42, 0, 0); return }
+        const p = it.mapToItem(guide, 0, 0), pad = 8
+        const x = Math.max(6, p.x - pad), y = Math.max(4, p.y - pad)
+        hole = Qt.rect(x, y, Math.min(width - 6, p.x + it.width + pad) - x, Math.min(height - 6, p.y + it.height + pad) - y)
     }
     Timer { interval: 80; repeat: true; running: guide.shown && guide.index >= 0; onTriggered: guide.measure() }
 
@@ -80,13 +149,14 @@ Item {
         Behavior on hw { NumberAnimation { duration: M3.calm ? 0 : 380; easing.type: Easing.OutCubic } }
         Behavior on hh { NumberAnimation { duration: M3.calm ? 0 : 380; easing.type: Easing.OutCubic } }
         x: hx - around; y: hy - around; width: hw + 2 * around; height: hh + 2 * around
-        radius: around + Math.min(hw, hh) / 2
+        readonly property real bend: Math.min(hw / 2, hh / 2, 34)      // 按鈕是膠囊，大塊的是圓角方塊
+        radius: around + bend
         color: "transparent"
         border.width: around; border.color: M3.alpha(M3.mix(M3.ink, "#000000", 0.6), M3.dark ? 0.72 : 0.58)
     }
     Rectangle {                                  // 亮邊，慢慢呼吸
         visible: shade.hw > 1
-        x: shade.hx - 3; y: shade.hy - 3; width: shade.hw + 6; height: shade.hh + 6; radius: Math.min(width, height) / 2
+        x: shade.hx - 3; y: shade.hy - 3; width: shade.hw + 6; height: shade.hh + 6; radius: shade.bend + 3
         color: "transparent"; border.width: 3; border.color: M3.accent
         SequentialAnimation on opacity {
             running: guide.shown && !M3.calm; loops: Animation.Infinite
@@ -99,10 +169,14 @@ Item {
     Item {
         id: talk
         readonly property bool free: guide.hole.width < 1
-        readonly property bool under: guide.hole.y + guide.hole.height / 2 < guide.height * 0.55
-        width: Math.min(guide.index < 0 ? 560 : 500, guide.width - 60); height: sheet.height + 62
-        x: free ? (guide.width - width) / 2 : Math.max(24, Math.min(guide.width - width - 24, guide.hole.x + guide.hole.width / 2 - width / 2))
-        y: free ? (guide.height - height) / 2 : under ? guide.hole.y + guide.hole.height + 14 : guide.hole.y - height - 18
+        // 說明站在亮的地方旁邊，不蓋住它：先試下面、上面，再試右邊、左邊；都放不下才疊在角落
+        readonly property rect h: guide.hole
+        readonly property string side: free ? "free" : h.y + h.height + 8 + height <= guide.height - 6 ? "under" : h.y - 14 - height >= 0 ? "over"
+            : h.x + h.width + 18 + width <= guide.width - 12 ? "right" : h.x - 18 - width >= 12 ? "left" : "corner"
+        function keep(v, size, room) { return Math.max(18, Math.min(room - size - 18, v)) }
+        width: Math.min(560, guide.width - 60); height: sheet.height + 62
+        x: side === "free" ? (guide.width - width) / 2 : side === "right" ? h.x + h.width + 18 : side === "left" ? h.x - 18 - width : side === "corner" ? guide.width - width - 34 : keep(h.x + h.width / 2 - width / 2, width, guide.width)
+        y: side === "free" ? (guide.height - height) / 2 : side === "under" ? h.y + h.height + Math.min(14, guide.height - 6 - h.y - h.height - height) : side === "over" ? h.y - height - 14 : side === "corner" ? guide.height - height - 26 : keep(h.y + h.height / 2 - height / 2, height, guide.height)
         Behavior on x { NumberAnimation { duration: M3.calm ? 0 : 420; easing.type: Easing.OutCubic } }
         Behavior on y { NumberAnimation { duration: M3.calm ? 0 : 420; easing.type: Easing.OutCubic } }
 
@@ -123,22 +197,46 @@ Item {
                 x: 28; y: 24; width: parent.width - 56; spacing: 10
                 Text { width: parent.width; wrapMode: Text.WordWrap; text: guide.stop ? guide.stop.t : "嗨，我是" + guide.pet.name; color: M3.ink; font.pixelSize: M3.tTitle; font.weight: Font.Bold }
                 Text { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.4; color: M3.dim; font.pixelSize: M3.tBodyLg
-                    text: guide.stop ? guide.stop.s : "第一次用 cool 嗎？我可以帶你在畫面上走一圈，大約一分鐘；喜歡自己讀的話，也有寫得很完整的使用導覽。" }
-                Item { width: 1; height: 2 }
-                Item {
-                    width: parent.width; height: 42
-                    Row {
-                        visible: guide.index >= 0; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                        Repeater {
-                            model: guide.stops.length
-                            Rectangle {
-                                required property int index
-                                width: index === guide.index ? 20 : 8; height: 8; radius: 4
-                                color: index <= guide.index ? M3.accent : M3.wash
-                                Behavior on width { NumberAnimation { duration: M3.dMed } }
+                    text: guide.stop ? guide.stop.s : "第一次用 cool 嗎？我帶你一頁一頁看：每個地方是做什麼的、第一次要按哪裡。隨時可以離開，也可以只看想看的部分。" }
+                Column {                         // 一行一件事
+                    visible: guide.stop !== null && guide.stop.more !== undefined
+                    width: parent.width; spacing: 7
+                    Repeater {
+                        model: guide.stop && guide.stop.more ? guide.stop.more : []
+                        delegate: Item {
+                            id: fact
+                            required property string modelData
+                            readonly property var cut: modelData.split("|")
+                            width: parent.width; height: factText.height
+                            Rectangle { x: 3; y: 8; width: 7; height: 7; radius: 4; color: M3.accent }
+                            Text {
+                                id: factText
+                                x: 20; width: parent.width - 20; wrapMode: Text.WordWrap; lineHeight: 1.25; textFormat: Text.StyledText
+                                text: "<b>" + fact.cut[0] + "</b>　" + fact.cut[1]; color: M3.ink; font.pixelSize: M3.tBody
                             }
                         }
                     }
+                }
+                Item { width: 1; height: 2 }
+                Flow {                           // 章節：看到哪裡，也可以直接跳過去；視窗很矮時讓位給內容
+                    visible: guide.index >= 0 && guide.height >= 700
+                    width: parent.width; spacing: 4
+                    Repeater {
+                        model: guide.chapters
+                        delegate: Rectangle {
+                            id: chap
+                            required property var modelData
+                            readonly property bool on: guide.stop !== null && guide.stop.c === modelData.c
+                            width: chapText.implicitWidth + 16; height: 26; radius: 13
+                            color: on ? M3.accent : chapHit.containsMouse ? M3.wash : M3.well
+                            Text { id: chapText; anchors.centerIn: parent; text: chap.modelData.c; color: chap.on ? M3.accentInk : guide.index > chap.modelData.at ? M3.ink : M3.dim; font.pixelSize: M3.tMicro; font.weight: Font.Bold }
+                            MouseArea { id: chapHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: guide.go(chap.modelData.at) }
+                        }
+                    }
+                }
+                Item {
+                    width: parent.width; height: 42
+                    Text { visible: guide.index >= 0; anchors.verticalCenter: parent.verticalCenter; text: (guide.index + 1) + " / " + guide.stops.length; color: M3.dim; font.pixelSize: M3.tLabel }
                     Btn { visible: guide.index < 0; text: "先不用"; kind: "text"; onClicked: guide.close() }
                     Row {
                         anchors.right: parent.right; spacing: 8

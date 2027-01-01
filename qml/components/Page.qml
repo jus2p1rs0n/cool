@@ -8,7 +8,7 @@ Flickable {
     property alias note: head.note
     property alias actions: head.actions
     default property alias body: bodyCol.data
-    property Item spot: null                     // 引導時要亮起來的地方
+    property var spots: ({})                     // 引導時要亮起來的地方：名字對元件，或回傳元件的函式
     property real headRoom: M3.top              // 上方被浮島擋住的高度
     readonly property bool slim: width < 900    // 終端機開在右邊時頁面會變窄，左右兩欄改成上下排
     contentHeight: col.height

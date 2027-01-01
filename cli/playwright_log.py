@@ -280,15 +280,29 @@ def launch_browser(playwright, headless: bool):
         raise RuntimeError("找不到可用瀏覽器（Edge / Chrome / Playwright Chromium）：" + " | ".join(errors))
 
 
-def open_login_context(playwright, headless: bool, profile=None):
-    """開登入用的瀏覽器，回傳 (關閉用的物件, context, 是否用了固定環境)。
+def _in_use(folder) -> bool:
+    """這個環境是不是已經有瀏覽器開著。硬開的話，舊的那個瀏覽器會多跳一個空白視窗出來。"""
+    lock = folder / "lockfile"            # 瀏覽器開著時獨佔這個檔，關掉就消失
+    try:
+        with open(lock, "rb"):
+            return False
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+
+
+def open_login_context(playwright, headless: bool, profile=None, **opts):
+    """開帳號的瀏覽器環境，回傳 (關閉用的物件, context, 是否用了固定環境)。
     profile 是資料夾：Google 的登入狀態和「信任這台裝置」都留在裡面，下次不用從頭驗證。
     環境打不開（例如上一個登入視窗還開著）就改用一次性的，不讓登入整個失敗。"""
-    size = {} if headless else {"no_viewport": True}
+    size = {**({} if headless else {"no_viewport": True}), **opts}
     if profile is not None:
         channel = installed_browser_channel()
         folder = profile / (channel or "chromium")       # 不同瀏覽器的環境不能共用
         try:
+            if _in_use(folder):
+                raise RuntimeError("in use")
             folder.mkdir(parents=True, exist_ok=True)
             context = playwright.chromium.launch_persistent_context(
                 str(folder), headless=headless, args=["--disk-cache-size=20000000"],

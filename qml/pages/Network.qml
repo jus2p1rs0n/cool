@@ -7,6 +7,7 @@ Item {
     id: root
     readonly property bool slim: width < 900        // 終端機開在右邊時：清單在上、內容在下
     objectName: "networkPage"
+    readonly property var spots: ({ list: left })
     signal navigate(int page)
     signal notify(string text)
 

@@ -50,6 +50,8 @@ Page {
     readonly property real rowB: 74 + 14 + Math.max(46, Math.min(4, Backend.sessions.length) * 46, Math.min(4, Backend.accounts.length) * 54)
     readonly property string tagline: taglines[Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000) % taglines.length]
 
+    spots: ({ tank: tank, fetch: main, beads: beads })
+
     // ───────── 版面 ─────────
     Tank {
         id: tank

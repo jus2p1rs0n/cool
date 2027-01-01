@@ -384,7 +384,14 @@ def cmd_kind(mgr: AccountManager, args: list[str]):
         return
     note("INFO", f"年級：{audience or '（不限）'}；使用帳號：{account['name']}；檢查 {len(urls)} 個連結；只做 GET，每次間隔 1.2 秒"
          + (f"；課程頁會再看前 {deep} 個活動頁" if deep else ""))
-    if not session_alive(fetch):
+    alive = session_alive(fetch)
+    if not alive:
+        from ..zone import renew_quietly
+        note("INFO", "網站的登入過期了，用這個帳號的專屬環境自動續登")
+        if renew_quietly(account["email"], cookie_path):
+            fetch = _Fetcher(cookie_path)
+            alive = session_alive(fetch)
+    if not alive:
         note("ERR", f"帳號 {account['name']} 的 Cookie 已被網站判定失效（時數報表頁被導到登入頁），不檢查，避免把訪客看到的結果當成真的。")
         note("INFO", "請先 cool -l 重新登入這個帳號，或換一個仍有效的帳號。")
         return

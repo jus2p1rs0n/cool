@@ -40,7 +40,7 @@ Page {
         if (i !== Backend.selected && !Backend.loginBusy) Backend.clearLoginStatus()      // 上一個帳號的登入結果不要留在這個帳號底下
         Backend.select(i)
     }
-    spot: addBtn
+    spots: ({ add: addBtn, form: formSheet, list: list, login: loginBtns })
     function act(what) {
         if (what !== "add") return
         if (!Backend.loginBusy) { fromForm = false; Backend.clearLoginStatus() }
@@ -91,6 +91,7 @@ Page {
     Unfold {
         shown: root.formOpen
         Sheet {
+            id: formSheet
             width: parent.width; height: form.height + 48
             Column {
                 id: form
@@ -221,6 +222,7 @@ Page {
                 }
 
                 Column {
+                    id: loginBtns
                     width: parent.width; spacing: 8
                     Row {
                         id: two

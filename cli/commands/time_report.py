@@ -202,6 +202,18 @@ def cmd_time(mgr: AccountManager, args: list[str]):
     acc_label = f"{acc['name']} ({acc['email']})" if acc else str(cookie_path)
     note("INFO", f"使用帳號：{acc_label}")
 
+    gone = _report(acc, acc_label, cookie_path, url, want_raw)
+    if gone and acc:
+        from ..zone import renew_quietly
+        note("INFO", "網站的登入過期了，用這個帳號的專屬環境自動續登")
+        if renew_quietly(acc["email"], cookie_path):
+            gone = _report(acc, acc_label, cookie_path, url, want_raw)
+    if gone:
+        note("WARN", gone)
+
+
+def _report(acc, acc_label: str, cookie_path: Path, url: str, want_raw: bool) -> str | None:
+    """查一次時數並印出來。登入過期時不印，回傳要給使用者看的說明。"""
     import urllib.request
     import re
 
@@ -272,8 +284,7 @@ def cmd_time(mgr: AccountManager, args: list[str]):
     ok, reason = _check_cookie_local(cookie_path)
     if not ok:
         status_line("檢查 cookie", "FAILED")
-        note("WARN", f"帳號 {acc_label} 的 cookie 無效：{reason}，請重新 cool -l 登入")
-        return
+        return f"帳號 {acc_label} 的 cookie 無效：{reason}，請重新 cool -l 登入"
 
     stored_uid = acc.get("user_id") if acc else None
     if stored_uid and stored_uid not in ("0", "1"):
@@ -320,9 +331,7 @@ def cmd_time(mgr: AccountManager, args: list[str]):
         detected_url, reason = _detect_time_url(cookie_header)
         if reason == "expired":
             status_line("連線中", "FAILED")
-            note("WARN", f"帳號 {acc_label} 的 session 可能已過期，請重新 cool -l 登入")
-            note("INFO", "已停止訪問，避免用他人 id 存取")
-            return
+            return f"帳號 {acc_label} 的 session 可能已過期，請重新 cool -l 登入"
         if detected_url:
             url = detected_url
             note("INFO", f"已解析個人時數頁：{url}")
@@ -339,8 +348,7 @@ def cmd_time(mgr: AccountManager, args: list[str]):
             html_probe = resp.read().decode("utf-8", errors="replace")
         if "login" in final_url.lower() or "logintoken" in html_probe or "loginredirect" in final_url:
             status_line("檢查 cookie", "FAILED")
-            note("WARN", f"帳號 {acc_label} 的 session 已過期（探測到 {final_url}），請重新 cool -l 登入")
-            return
+            return f"帳號 {acc_label} 的 session 已過期（探測到 {final_url}），請重新 cool -l 登入"
     except Exception as e:
         try:
             from urllib.error import HTTPError
@@ -353,12 +361,10 @@ def cmd_time(mgr: AccountManager, args: list[str]):
                 url_str = getattr(e, "url", "") or loc or str(e)
                 if "login" in loc.lower() or "login" in url_str.lower() or "loginredirect" in loc.lower():
                     status_line("檢查 cookie", "FAILED")
-                    note("WARN", f"帳號 {acc_label} 的 session 已過期（303 導向 {loc or url_str}），請重新 cool -l 登入")
-                    return
+                    return f"帳號 {acc_label} 的 session 已過期（303 導向 {loc or url_str}），請重新 cool -l 登入"
                 if e.code == 303:
                     status_line("檢查 cookie", "FAILED")
-                    note("WARN", f"帳號 {acc_label} 的 session 已過期（HTTP 303），請重新 cool -l 登入")
-                    return
+                    return f"帳號 {acc_label} 的 session 已過期（HTTP 303），請重新 cool -l 登入"
         except Exception:
             pass
         status_line("取得學習時數 HTML", "FAILED")
@@ -369,8 +375,7 @@ def cmd_time(mgr: AccountManager, args: list[str]):
     html = html_probe
     if "logintoken" in html and "登入" in html[:2000]:
         status_line("檢查 cookie", "FAILED")
-        note("WARN", f"帳號 {acc_label} 的 session 可能已過期，請重新 cool -l 登入")
-        return
+        return f"帳號 {acc_label} 的 session 可能已過期，請重新 cool -l 登入"
     status_line("取得學習時數 HTML", "OK")
     rendered_text = (
         html if want_raw else _render_time_rows(

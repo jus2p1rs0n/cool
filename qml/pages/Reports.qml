@@ -33,7 +33,7 @@ Page {
     function monthName(m) { return m.replace("-", " 年 ").replace(" 0", " ") + " 月" }
     function stateOf(r) { return r.platform >= threshold ? "達標" : r.platform >= threshold * 0.9 ? "接近" : "未達" }
     function stateColor(r) { return r.platform >= threshold ? M3.c.success : r.platform >= threshold * 0.9 ? M3.c.warning : M3.c.error }
-    spot: fetchBtn
+    spots: ({ fetch: fetchBtn, month: hero, trend: trend, out: exportBtn })
     function act(what) { if (what === "export") { if (Backend.reports.length > 0) exportDlg.open(); else root.notify("目前沒有報表資料，請先按「更新報表」") } }
 
     // ───── 點月份：捲到表格那一列，再用使用者選的顏色閃三次 ─────
@@ -82,7 +82,7 @@ Page {
     }
 
     actions: [
-        Btn { text: "匯出"; icon: "download"; kind: "outlined"; enabled: Backend.reports.length > 0; onClicked: exportDlg.open() },
+        Btn { id: exportBtn; text: "匯出"; icon: "download"; kind: "outlined"; enabled: Backend.reports.length > 0; onClicked: exportDlg.open() },
         Btn { text: "用 CLI 取得"; icon: "terminal"; kind: "tonal"; onClicked: Backend.openReportCli() },
         Btn { id: fetchBtn; text: Backend.reportBusy ? "更新中" : "更新報表"; icon: Backend.reportBusy ? "hourglass_top" : "refresh"; enabled: !Backend.reportBusy; onClicked: Backend.refreshReports() }
     ]
@@ -221,6 +221,7 @@ Page {
 
     // ── 走勢 ──
     TrendCurve {
+        id: trend
         visible: Backend.reports.length > 1
         width: parent.width
         source: root.byMonth; goal: Backend.settings.showThreshold !== false ? root.threshold : 0; goalText: root.thresholdText

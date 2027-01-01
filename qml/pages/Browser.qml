@@ -7,6 +7,7 @@ import "../components"
 Item {
     id: root
     objectName: "browserPage"
+    readonly property var spots: ({ stage: root.count === 0 ? empty : stage })
     signal navigate(int page)
     signal notify(string text)
     signal openTerminal()
@@ -27,6 +28,7 @@ Item {
         ]
     }
     BrowserStage {
+        id: stage
         x: M3.edge; y: head.y + head.height + M3.gap
         width: root.host ? root.host.width : 0; height: root.host ? root.host.height : 0
         host: root.host
@@ -36,6 +38,7 @@ Item {
         onNote: (t) => root.notify(t)
     }
     Sheet {
+        id: empty
         visible: root.count === 0
         x: M3.edge; y: head.y + head.height + M3.gap; width: parent.width - 2 * M3.edge; height: root.height - y - M3.bottom - 4
         EmptyState {

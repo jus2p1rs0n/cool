@@ -46,7 +46,7 @@ Page {
     readonly property bool accOk: acc !== null && acc.cookie === "valid"
     function urlsOf(name) { return Backend.courses.filter(function (c) { return c.category === name }).map(function (c) { return c.url }) }
     function iconFor(c) { return c === "聽力" ? "headphones" : c === "閱讀" ? "auto_stories" : c === "影片" ? "movie" : c === "作業" ? "assignment" : c === root.noRecCat ? "block" : c === "學習" ? "auto_stories" : "link" }
-    spot: addBtn
+    spots: ({ add: addBtn, who: whoSheet, group: function () { return groupRep.itemAt(0) }, kinds: kindSheet })
     function act(what) { if (what === "add") { addDlg.open(); urlField.forceInput() } }
 
     // ───── 連結類型（cool -k 的結果）─────
@@ -126,6 +126,7 @@ Page {
 
             // ── 用哪個帳號開 ──
             Sheet {
+                id: whoSheet
                 width: parent.width; height: who.height + 36
                 Column {
                     id: who
@@ -178,6 +179,7 @@ Page {
 
             // ── 連結類型 ──
             Sheet {
+                id: kindSheet
                 width: parent.width; height: kinds.height + 40
                 Column {
                     id: kinds
@@ -265,6 +267,7 @@ Page {
             }
 
             Repeater {
+                id: groupRep
                 model: root.groups
                 delegate: Sheet {
                     id: grp
