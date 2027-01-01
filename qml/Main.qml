@@ -29,10 +29,15 @@ Window {
     readonly property bool navLabels: Backend.settings.showNavLabels !== false
     readonly property bool navHoverOnly: Backend.settings.sidebarMode === "hover"
     readonly property bool statusOn: Backend.settings.showStatusBar !== false
+    // page 是頁面的編號，存在設定裡（上次的頁面、啟動頁面），所以新的頁面往後加，排在哪裡由這張表決定
     readonly property var nav: [
-        { label: "工作台", icon: "space_dashboard" }, { label: "帳號", icon: "group" }, { label: "課程", icon: "menu_book" },
-        { label: "報表", icon: "monitoring" }, { label: "網路", icon: "lan" }, { label: "瀏覽器", icon: "language" }, { label: "設定", icon: "tune" }
+        { page: 0, label: "工作台", icon: "space_dashboard", sub: "本月時數與最近活動" }, { page: 1, label: "帳號", icon: "group", sub: "登入、Cookie 與頭像" },
+        { page: 2, label: "課程", icon: "menu_book", sub: "課程網址與分類" }, { page: 3, label: "報表", icon: "monitoring", sub: "每月學習時間與匯出" },
+        { page: 4, label: "網路", icon: "lan", sub: "發出的請求與原始紀錄" }, { page: 5, label: "瀏覽器", icon: "language", sub: "接管並排好瀏覽器視窗" },
+        { page: 8, label: "遊戲", icon: "sports_esports", sub: "和寵物玩小遊戲、開多人大廳" }, { page: 9, label: "排行榜", icon: "trophy", sub: "每種遊戲的前三名與歷任第一" },
+        { page: 6, label: "設定", icon: "tune", sub: "外觀、終端機、報表、隱私" }
     ]
+    function tabOf(p) { const i = nav.findIndex(function (n) { return n.page === p }); return i < 0 ? nav.length - 1 : i }      // 更新紀錄算在設定底下
     readonly property int expiredCount: Backend.accounts.filter(function (a) { return a.cookie === "expired" }).length
     readonly property int runningCount: Backend.sessions.filter(function (s) { return s.status === "active" }).length
     readonly property string themeName: {
@@ -88,8 +93,8 @@ Window {
     }
     function initialPage() {
         var s = Backend.settings
-        if (s.restoreSession !== false && (s.lastPage || 0) > 0) return Math.min(6, Math.max(0, s.lastPage))
-        return Math.max(0, Math.min(6, s.startPage || 0))
+        var want = s.restoreSession !== false && (s.lastPage || 0) > 0 ? s.lastPage : s.startPage || 0
+        return nav.some(function (n) { return n.page === want }) ? want : want === 7 ? 6 : 0
     }
 
     // ───────── 視窗大小：記得上次的位置；螢幕不夠高就直接放到最大 ─────────
@@ -147,7 +152,7 @@ Window {
     Connections { target: Application; function onAboutToQuit() { win.keepPage(); win.keepPlace() } }      // 從系統匣結束時不會經過 onClosing
     onPageChanged: {
         pageTimer.restart()
-        pool.shift = (page % 2) + page / 12
+        pool.shift = (tabOf(page) % 2) + tabOf(page) / 12
         Qt.callLater(function () { win.lastPage = win.page })
     }
 
@@ -172,7 +177,7 @@ Window {
     Shortcut { sequence: "Escape"; enabled: win.launcherOpen; onActivated: win.launcherOpen = false }
     Timer { id: toastTimer; interval: 2800; onTriggered: win.toastText = "" }
     // 程式開好之後在背景先編譯這些頁面，第一次點過去才不會頓一下（main.cpp 會讀）
-    readonly property list<string> preload: ["pages/Dash.qml", "pages/Accounts.qml", "pages/Courses.qml", "pages/Reports.qml", "pages/Network.qml", "pages/Browser.qml", "pages/Settings.qml", "pages/settings/Appearance.qml"]
+    readonly property list<string> preload: ["pages/Dash.qml", "pages/Accounts.qml", "pages/Courses.qml", "pages/Reports.qml", "pages/Network.qml", "pages/Browser.qml", "pages/Settings.qml", "pages/settings/Appearance.qml", "pages/Games.qml", "pages/Ranks.qml"]
 
     // ───────── 內容層（玻璃會模糊這一層）─────────
     Item {
@@ -186,7 +191,7 @@ Window {
             Behavior on width { NumberAnimation { duration: M3.dMed; easing.type: Easing.OutCubic } }
             Repeater {
                 id: slots
-                model: ["Dash", "Accounts", "Courses", "Reports", "Network", "Browser", "Settings", "Changelog"]
+                model: ["Dash", "Accounts", "Courses", "Reports", "Network", "Browser", "Settings", "Changelog", "Games", "Ranks"]
                 delegate: Loader {
                     id: slot
                     required property var modelData
@@ -194,7 +199,7 @@ Window {
                     property bool seen: false
                     readonly property bool current: win.page === index
                     property real enter: current ? 1 : 0
-                    onCurrentChanged: if (current) { seen = true; from = index >= win.lastPage ? 1 : -1 }
+                    onCurrentChanged: if (current) { seen = true; from = win.tabOf(index) >= win.tabOf(win.lastPage) ? 1 : -1 }
                     property int from: 1
                     onLoaded: {
                         if (item.navigate) item.navigate.connect(win.go)
@@ -323,6 +328,7 @@ Window {
         z: 150
         parent: win.contentItem
         shown: win.launcherOpen
+        nav: win.nav
         anchors.fill: parent
         onDismissed: win.launcherOpen = false
         onChosen: function (item) {
@@ -331,6 +337,7 @@ Window {
             else if (item.kind === "account") { Backend.select(item.value); win.go(1) }
             else if (item.kind === "course") { Backend.openUrl(item.value); win.go(2) }
             else if (item.kind === "setting") win.ask(6, item.value)
+            else if (item.kind === "game") win.ask(8, item.value)
             else if (item.kind === "action") {
                 if (item.value === "theme") win.toggleDark()
                 else if (item.value === "guide") win.openGuide()
@@ -339,6 +346,8 @@ Window {
                 else if (item.value === "refresh") { win.go(3); Backend.refreshReports() }
                 else if (item.value === "addAccount") win.ask(1, "add")
                 else if (item.value === "addCourse") win.ask(2, "add")
+                else if (item.value === "focus") { win.go(0); Play.startFocus(Play.focus.on ? 0 : Play.focus.minutes) }
+                else if (item.value === "quiet") { Play.setQuiet(!Play.quiet); win.toast(Play.quiet ? "寵物到 " + Play.quietTill + " 都不會說話" : "已解除勿擾") }
             }
         }
     }

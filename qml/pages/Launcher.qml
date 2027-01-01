@@ -7,6 +7,7 @@ import "SettingsIndex.js" as Index
 Item {
     id: l
     property bool shown: false
+    property var nav: []                        // 導覽列的那張表，搜尋頁面用同一份
     signal chosen(var item)
     signal dismissed()
     onShownChanged: if (shown) reset()
@@ -16,10 +17,7 @@ Item {
     readonly property int maxRows: Math.max(4, Math.min(8, Math.floor((height - 330) / 50)))
     readonly property var allItems: {
         var out = []
-        var pages = ["工作台", "帳號", "課程", "報表", "網路", "瀏覽器", "設定"]
-        var subs = ["本月時數與最近活動", "登入、Cookie 與頭像", "課程網址與分類", "每月學習時間與匯出", "發出的請求與原始紀錄", "接管並排好瀏覽器視窗", "外觀、終端機、報表、隱私"]
-        var icons = ["space_dashboard", "group", "menu_book", "monitoring", "lan", "language", "tune"]
-        for (var i = 0; i < pages.length; i++) out.push({ group: "頁面", label: pages[i], sub: subs[i], icon: icons[i], kind: "page", value: i })
+        l.nav.forEach(function (n) { out.push({ group: "頁面", label: n.label, sub: n.sub, icon: n.icon, kind: "page", value: n.page }) })
         out.push({ group: "動作", label: "切換深淺色", find: "深色 淺色 夜間 dark light", sub: "在亮色與暗色之間切換", icon: "contrast", kind: "action", value: "theme" })
         out.push({ group: "動作", label: "帶我走一圈", find: "引導 教學 新手 導覽 guide tour", sub: "寵物在畫面上一步一步介紹", icon: "pets", kind: "action", value: "guide" })
         out.push({ group: "動作", label: "開關終端機", find: "terminal cmd powershell", sub: "也可以按 Ctrl `", icon: "terminal", kind: "action", value: "terminal" })
@@ -27,6 +25,9 @@ Item {
         out.push({ group: "動作", label: "新增課程網址", find: "連結 cool -u", sub: "貼上網址或整段文字", icon: "add_link", kind: "action", value: "addCourse" })
         out.push({ group: "動作", label: "連結新帳號", find: "新增帳號 cool -l", sub: "登入另一個 Cool English 帳號", icon: "person_add", kind: "action", value: "addAccount" })
         out.push({ group: "動作", label: "匯出學習報表", find: "csv json txt", sub: "存成文字檔並前往報表頁", icon: "download", kind: "action", value: "export" })
+        out.push({ group: "動作", label: Play.focus.on ? "停止專注" : "開始專注 " + Play.focus.minutes + " 分鐘", find: "專注鐘 番茄鐘 計時 cool /focus", sub: "時間到會提醒你休息", icon: "timer", kind: "action", value: "focus" })
+        out.push({ group: "動作", label: Play.quiet ? "解除勿擾" : "勿擾 1 小時", find: "安靜 寵物 提醒", sub: "寵物先不要說話", icon: "do_not_disturb_on", kind: "action", value: "quiet" })
+        Play.games.forEach(function (g) { out.push({ group: "小遊戲", label: g.name, find: "遊戲 game " + g.key, sub: g.sub, icon: "sports_esports", kind: "game", value: g.key }) })
         for (var a = 0; a < Backend.accounts.length; a++) {
             var acc = Backend.accounts[a]
             out.push({ group: "帳號", label: acc.name, find: acc.email, sub: M3.mail(acc.email) + "，" + (acc.cookie === "valid" ? "登入有效" : acc.cookie === "expired" ? "需要重新登入" : "待檢查"), icon: "person", kind: "account", value: a })

@@ -50,7 +50,7 @@ Page {
     readonly property real rowB: 74 + 14 + Math.max(46, Math.min(4, Backend.sessions.length) * 46, Math.min(4, Backend.accounts.length) * 54)
     readonly property string tagline: taglines[Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000) % taglines.length]
 
-    spots: ({ tank: tank, fetch: main, beads: beads })
+    spots: ({ tank: tank, fetch: main, beads: beads, clock: clock })
 
     // ───────── 版面 ─────────
     Tank {
@@ -183,6 +183,45 @@ Page {
         Bead { width: beads.w; icon: "menu_book"; value: "" + Backend.courses.length; label: "個課程網址"; note: (beads.tight ? "" : root.categoryCount + " 個分類，") + "開過 " + root.totalOpens + " 次"; onClicked: root.navigate(2) }
         Bead { width: beads.w; icon: "monitoring"; value: "" + Backend.reports.length; label: "個月報表"; note: root.latest ? (beads.tight ? "影片 " : "本月影片 ") + M3.hmShort(root.latest.video) : "還沒取得"; onClicked: root.navigate(3) }
         Bead { width: beads.w; icon: "lan"; value: "" + Backend.sessions.length; label: "筆網路紀錄"; note: root.running > 0 ? root.running + " 筆執行中" : Backend.sessions.length > 0 ? "最近 " + Backend.sessions[0].time : root.eventCount + " 個事件"; onClicked: root.navigate(4) }
+    }
+
+    // ── 專注鐘：跟寵物、cool 的 /focus 是同一個計時和同一份紀錄 ──
+    Sheet {
+        id: clock
+        readonly property var f: Play.focus
+        property int mins: f.minutes
+        width: parent.width; height: root.slim ? 124 : 74; radius: root.slim ? M3.rXl : 37
+        function two(n) { return (n < 10 ? "0" : "") + n }
+        Icon { x: 26; y: 23; name: "timer"; size: 28; fill: 1; color: M3.accent }
+        Column {
+            x: 70; y: 37 - height / 2; spacing: 2; width: root.slim ? parent.width - 90 : clockRow.x - 90
+            Text { width: parent.width; elide: Text.ElideRight; text: clock.f.on ? "專注中，寵物在旁邊陪你" : "專注鐘"; color: M3.ink; font.pixelSize: M3.tBodyLg; font.weight: Font.Bold }
+            Text {
+                width: parent.width; elide: Text.ElideRight; color: M3.dim; font.pixelSize: M3.tLabel
+                text: "今天專注 " + Math.round(clock.f.today) + (clock.f.goal > 0 ? " / " + clock.f.goal : "") + " 分鐘" + (clock.f.streak > 0 ? "，連續 " + clock.f.streak + " 天" : "")
+            }
+        }
+        Row {
+            id: clockRow
+            anchors.right: parent.right; anchors.rightMargin: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 16; spacing: 8
+            Row {
+                visible: !clock.f.on; spacing: 8
+                Seg { readonly property var vals: [15, 25, 50]; model: ["15 分", "25 分", "50 分"]; currentIndex: vals.indexOf(clock.mins); onPicked: (i) => clock.mins = vals[i] }
+                Rectangle {
+                    width: 168; height: 42; radius: 21; color: M3.well
+                    IconBtn { x: 3; anchors.verticalCenter: parent.verticalCenter; size: 36; icon: "remove"; tip: "少 5 分鐘"; color: M3.accent; onClicked: clock.mins = Math.max(1, Math.ceil(clock.mins / 5) * 5 - 5) }
+                    Text { anchors.centerIn: parent; text: clock.mins + " 分鐘"; color: M3.ink; font.pixelSize: M3.tBody; font.weight: Font.Bold }
+                    IconBtn { anchors.right: parent.right; anchors.rightMargin: 3; anchors.verticalCenter: parent.verticalCenter; size: 36; icon: "add"; tip: "多 5 分鐘"; color: M3.accent; onClicked: clock.mins = Math.min(clock.f.most, Math.floor(clock.mins / 5) * 5 + 5) }
+                }
+                Btn { text: "開始專注"; enabled: Play.ready; onClicked: Play.startFocus(clock.mins) }
+            }
+            Row {
+                visible: clock.f.on; spacing: 16
+                Tube { anchors.verticalCenter: parent.verticalCenter; width: root.slim ? 150 : 240; height: 14; value: clock.f.part }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: clock.two(Math.floor(clock.f.left / 60)) + ":" + clock.two(clock.f.left % 60); color: M3.accent; font.family: M3.display; font.pixelSize: 30; renderType: Text.NativeRendering }
+                Btn { text: "停止"; kind: "tonal"; onClicked: Play.startFocus(0) }
+            }
+        }
     }
 
     Grid {

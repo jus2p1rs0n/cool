@@ -7,12 +7,17 @@ Item {
     id: bar
     required property var win
     readonly property bool menuOpen: acctMenu.opened
-    readonly property int tabAt: Math.min(win.page, win.nav.length - 1)      // 更新紀錄算在設定底下
+    readonly property int tabAt: win.tabOf(win.page)
     readonly property var spots: ({ brand: brand, nav: nav, search: searchBtn, terminal: termBtn, account: chip })      // 引導時會亮起來的地方
     readonly property int h: 46
     readonly property int y0: 10
     // 只能用一小塊螢幕時（框選使用範圍）：1 = 導覽只留圖示，2 = 再縮窄、品牌只留寵物，3 = 只留導覽和帳號
     readonly property int tight: width < 560 ? 3 : width < 780 ? 2 : width < 1000 ? 1 : 0
+    // 字放得下才寫出來；放不下就只留圖示（中文一個字差不多就是字級那麼寬）
+    readonly property real chars: win.nav.reduce(function (n, t) { return n + t.label.length }, 0) * (M3.tBodyLg - 1) * 1.04 + 26 + 12
+    readonly property real navRoom: tools.x - brand.x - brand.width - 16
+    readonly property int pad: chars + win.nav.length * 30 <= navRoom ? 30 : 23      // 快放不下時先縮間距
+    readonly property bool words: tight === 0 && (win.navHoverOnly || chars + win.nav.length * pad <= navRoom)
     property real capRoom: 0                  // 右上角留給視窗按鈕的寬度（由主視窗設定）
     readonly property var acc: Backend.accounts.length > 0 ? Backend.accounts[Backend.selected] || null : null
     readonly property color stateColor: !acc ? M3.c.outline : acc.cookie === "valid" ? M3.c.success : acc.cookie === "expired" ? M3.c.error : M3.c.warning
@@ -72,9 +77,9 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property bool on: bar.tabAt === index
-                    readonly property bool showText: bar.win.navLabels && bar.tight === 0 && (!bar.win.navHoverOnly || on || hit.containsMouse)
+                    readonly property bool showText: bar.win.navLabels && bar.words && (!bar.win.navHoverOnly || on || hit.containsMouse)
                     readonly property bool showIcon: on || !showText
-                    width: content.width + (showText ? 30 : bar.tight > 2 ? 10 : bar.tight > 1 ? 13 : 24); height: tabs.height
+                    width: content.width + (showText ? bar.pad : bar.tight > 2 ? 10 : bar.tight > 1 ? 13 : 24); height: tabs.height
                     onXChanged: nav.reg(index, x, width)
                     onWidthChanged: nav.reg(index, x, width)
                     Component.onCompleted: nav.reg(index, x, width)
@@ -98,11 +103,11 @@ Item {
                         }
                     }
                     Rectangle {
-                        visible: (tab.index === 1 && bar.win.expiredCount > 0) || (tab.index === 4 && bar.win.runningCount > 0)
+                        visible: (tab.modelData.page === 1 && bar.win.expiredCount > 0) || (tab.modelData.page === 4 && bar.win.runningCount > 0)
                         x: parent.width - 13; y: 11; width: 8; height: 8; radius: 4
-                        color: tab.index === 1 ? M3.c.error : M3.c.success
+                        color: tab.modelData.page === 1 ? M3.c.error : M3.c.success
                     }
-                    MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.win.go(tab.index) }
+                    MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.win.go(tab.modelData.page) }
                     Tip { text: tab.modelData.label; shown: hit.containsMouse && !tab.showText }
                 }
             }

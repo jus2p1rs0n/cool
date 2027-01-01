@@ -40,7 +40,7 @@ Column {
             title: "啟動頁面"; desc: Backend.settings.restoreSession !== false ? "上面那項關掉後才會用到" : "每次打開都從這一頁開始"; icon: "rocket_launch"
             opacity: Backend.settings.restoreSession !== false ? 0.55 : 1
             Choice {
-                model: ["工作台", "帳號", "課程", "報表", "網路"].map(function (t, i) { return { t: t, v: i } })
+                model: [["工作台", 0], ["帳號", 1], ["課程", 2], ["報表", 3], ["網路", 4], ["遊戲", 8], ["排行榜", 9]].map(function (x) { return { t: x[0], v: x[1] } })
                 current: Backend.settings.startPage || 0
                 onPicked: (i) => Backend.updateSetting("startPage", i)
             }
@@ -64,6 +64,10 @@ Column {
                 small: true; model: ["立即", "5 分", "10 分", "30 分"]
                 currentIndex: Math.max(0, vals.indexOf(Backend.settings.launchDelay || "")); onPicked: (i) => Backend.updateSetting("launchDelay", vals[i])
             }
+        }
+        Pref {
+            title: "開機時自動啟動"; desc: "登入 Windows 後就在系統匣待命，寵物也會出來"; icon: "power_settings_new"
+            Toggle { enabled: Play.ready; checked: Play.autostart; onToggled: (v) => Play.autostart = v }
         }
         Pref {
             title: "桌面捷徑"; desc: Shell.onDesktop ? "桌面上已經有 cool，點兩下就能打開" : "在桌面放一個 cool，點兩下就能打開"; icon: "add_circle"

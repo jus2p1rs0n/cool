@@ -272,7 +272,7 @@ Column {
     Block {
         id: shop
         title: "品種、毛色和皮膚"
-        desc: "你有 " + star.points + " 積分。標著數字的要用積分換，玩小遊戲就會有積分；皮膚換一次，每一種寵物都能穿"
+        desc: "你有 " + star.points + " 積分。標著數字的要用積分換，到「遊戲」頁玩小遊戲就會有積分；皮膚換一次，每一種寵物都能穿"
         property var want: null
         Tiles { beat: page.beat; model: star.kinds; current: page.look.species; onPicked: (id) => { shop.want = null; Backend.updateSetting("petSpecies", id); jump.restart() } onWanted: (id, label, price) => shop.want = { fur: false, id: id, label: label, price: price } }
         Tiles { furs: true; beat: page.beat; model: star.furs; current: page.look.fur; onPicked: (id) => { shop.want = null; Backend.updateSetting("petColor", id); jump.restart() } onWanted: (id, label, price) => shop.want = { fur: true, id: id, label: label, price: price } }
@@ -331,6 +331,10 @@ Column {
         Pref {
             title: "讓牠提醒你"; desc: "登入過期、本月時數、該休息眼睛、太晚了。最多十分鐘講一次"; icon: "notifications"
             Toggle { checked: Backend.settings.petReminders !== false; onToggled: (v) => Backend.updateSetting("petReminders", v) }
+        }
+        Pref {
+            title: "勿擾 1 小時"; desc: Play.quiet ? "到 " + Play.quietTill + " 之前都不會主動說話" : "上課或開會時，讓牠先不要主動說話"; icon: "do_not_disturb_on"
+            Toggle { enabled: Play.ready; checked: Play.quiet; onToggled: (v) => Play.quiet = v }
         }
         Pref {
             title: "打開和收起時播動畫"; desc: "關掉的話，儀表板和選單會直接出現"; icon: "animation"
