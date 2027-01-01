@@ -11,7 +11,7 @@ Page {
     signal notify(string text)
 
     title: "小遊戲"
-    note: slim ? "" : "和寵物一起玩。開始後會蓋住整個螢幕，按 Esc 離開"
+    note: slim ? "" : "和寵物一起玩。開始後會蓋住整個螢幕，按 Esc 收起來，按 Back 離開"
     actions: [
         Chip { anchors.verticalCenter: parent.verticalCenter; implicitHeight: 34; text: "積分 " + root.st.points; icon: "star"; tone: M3.wash; onTone: M3.accent },
         Btn { text: "換寵物和皮膚"; icon: "pets"; kind: "tonal"; onClicked: root.ask(6, "pet") }
