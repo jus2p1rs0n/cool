@@ -3,12 +3,13 @@ import Cool 1.0
 import "../components"
 
 // 引導：畫面變暗，只留一個地方是亮的，由寵物站在旁邊介紹。
-// ask() 第一次使用時問要用哪一種方式；start() 直接開始；finished() 表示走完或離開。
+// ask() 第一次使用時問要用哪一種方式，ask(true) 是更新後只介紹新的；start() 直接開始；finished() 表示走完或離開。
 Item {
     id: guide
     required property var win
     required property var bar                   // 上方浮島
     property bool shown: false
+    property bool fresh: false                  // 只講這一版新的（有 fresh 的那幾步，照數字排）
     property int index: -1                      // -1：選擇要怎麼開始
     readonly property var pet: Backend.settings.petEnabled !== false ? face.look : ({ name: "cool", label: "" })
     readonly property bool hasAcc: Backend.accounts.length > 0
@@ -17,7 +18,9 @@ Item {
 
     // 一步只講一個東西，亮的就是它（on）。畫面上還沒有的東西就不講（need 是 false）。
     // more：一行一件事，直線前面是粗體的名稱
-    readonly property var stops: [
+    readonly property var glass: face.arts.find(function (a) { return a.id === "glass" }) || ({ open: false })
+    // act：到那一頁之後先做的事（設定要開哪個分類）
+    readonly property var all: [
         { c: "總覽", page: 0, on: bar.spots.nav, t: "全部功能都在這一排", s: "cool 分成九個頁面，點名字就換過去。",
           more: ["工作台|一打開先看這個月讀了多久", "帳號|登入 Cool English，可以放好幾個帳號", "課程|把課程網址存起來，一次全部打開", "報表|每個月的學習時數，和目標比一比", "網路、瀏覽器、設定|看過程、看開著的課程、改外觀", "遊戲、排行榜|休息時跟我玩，看看大家玩到第幾關", "小圓點|紅色是有帳號要重新登入，綠色是有工作正在跑"] },
         { c: "總覽", page: 0, on: bar.spots.brand, t: "迷路了就點這裡", s: "不管在哪一頁，點「cool」都會回到工作台。" },
@@ -67,6 +70,7 @@ Item {
         { c: "排行榜", page: 9, on: spot("tabs"), t: "排行榜有三張", s: "單人過關、對電腦、多人對戰分開排。" },
         { c: "排行榜", page: 9, on: spot("table"), t: "每種遊戲的前三名", s: "點一種遊戲，旁邊會顯示完整名次，還有誰曾經是第一名。最右邊一欄是你自己的成績。" },
         { c: "排行榜", page: 9, on: spot("mine"), t: "要不要上榜，你決定", s: "沒按「參加排行榜」之前，成績只留在這台電腦。參加以後隨時能退出，成績會一起刪掉。" },
+        { c: "排行榜", page: 9, fresh: 3, on: spot("web"), t: "想用網頁看，按這裡", s: "排行榜有網頁版，手機也能打開，網址可以直接傳給朋友。" },
 
         { c: "設定", page: 6, on: spot("list"), t: "想改什麼，先選分類", s: "點左邊的分類，右邊就會換內容。改了馬上生效，不用按儲存。",
           more: ["外觀|顏色、深淺色、字體大小", "寵物|換造型、名字，或把我關掉", "報表|每個月的目標時數", "隱私與更新|更新到新版、上鎖、清除資料", "找不到的話|在上面的搜尋框打字"] },
@@ -79,16 +83,21 @@ Item {
 
         { c: "寵物", page: 0, need: Backend.settings.petEnabled !== false, on: null, t: "我平常在桌面上", s: "不用打開這個視窗，也能找我幫忙。我在螢幕下方走來走去。",
           more: ["點我一下|頭上會出現小面板，看得到本月時數", "在我身上按右鍵|更新報表、開課程、專注鐘、小遊戲", "怕吵|到「設定、寵物」打開勿擾，我會安靜 1 小時", "按住拖曳|把我放到別的地方"] },
+        { c: "寵物", page: 6, act: "pet/畫風", fresh: 1, on: spot("art"), t: "我多了一種樣子：玻璃", s: glass.open ? "14 隻寵物都有玻璃版，你已經解鎖了，點一下就能換。桌面、儀表板和小遊戲裡都會一起變。"
+                : "14 隻寵物都有玻璃版，解鎖以後在這裡換。桌面、儀表板和小遊戲裡都會一起變。下一步告訴你怎麼拿。" },
+        { c: "寵物", page: 8, need: !glass.open, fresh: 2, on: spot("modes"), t: "玻璃寵物要到多人大廳拿", s: "選「多人大廳」，開一個大廳或加入別人的都可以，自己一個人也行。",
+          more: ["走到最上面|攤位後面的圍籬外，站著 5 支大冰淇淋", "每一支都點一下|點過的會打勾，也會告訴你還差幾支", "5 支都點完|14 隻玻璃寵物一次全部解鎖", "不用一次點完|點過的會記住，下次再來"] },
         { c: "寵物", page: 0, on: null, t: "關掉視窗，不等於結束", s: "按右上角的叉叉只是把視窗收起來。要再打開或真的結束，找工作列右下角的 cool 小圖示。",
           more: ["點小圖示|打開我的小面板", "右鍵選「打開 cool」|把這個視窗叫回來", "右鍵選「結束 cool」|真的關掉整個程式"] }
     ].filter(function (x) { return x.need !== false })
+    readonly property var stops: fresh ? all.filter(function (x) { return x.fresh > 0 }).sort(function (a, b) { return a.fresh - b.fresh }) : all
     readonly property var chapters: { const out = []; stops.forEach(function (x, i) { if (!out.length || out[out.length - 1].c !== x.c) out.push({ c: x.c, at: i }) }); return out }
     readonly property var stop: index >= 0 ? stops[Math.min(index, stops.length - 1)] : null
     readonly property bool last: index >= stops.length - 1
     signal finished()
     signal wantsTour()
 
-    function ask() { index = -1; hole = Qt.rect(width / 2, height / 2, 0, 0); shown = true; forceActiveFocus() }
+    function ask(onlyNew) { fresh = onlyNew === true; index = -1; hole = Qt.rect(width / 2, height / 2, 0, 0); shown = true; forceActiveFocus() }
     function start() { ask(); step(1) }
     function close() { if (shown) { unscroll(); shown = false; finished() } }
     function step(d) {
@@ -101,6 +110,7 @@ Item {
         index = next
         win.launcherOpen = false
         if (win.page !== stop.page) win.go(stop.page)
+        if (stop.act) Qt.callLater(function () { const p = guide.stop && guide.stop.act ? win.pageItem(guide.stop.page) : null; if (p) p.act(guide.stop.act) })
         face.hops = 6
         measure()
         settle.restart()
@@ -209,7 +219,7 @@ Item {
                 x: 28; y: 24; width: parent.width - 56; spacing: 10
                 Text { width: parent.width; wrapMode: Text.WordWrap; text: guide.stop ? guide.stop.t : "嗨，我是" + guide.pet.name; color: M3.ink; font.pixelSize: M3.tTitle; font.weight: Font.Bold }
                 Text { width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.4; color: M3.dim; font.pixelSize: M3.tBodyLg
-                    text: guide.stop ? guide.stop.s : "第一次用 cool 嗎？我帶你一頁一頁看：每個地方是做什麼的、第一次要按哪裡。隨時可以離開，也可以只看想看的部分。" }
+                    text: guide.stop ? guide.stop.s : guide.fresh ? "cool 更新好了。這次有新的寵物樣子，還有網頁版的排行榜。我帶你看，很快就好。" : "第一次用 cool 嗎？我帶你一頁一頁看：每個地方是做什麼的、第一次要按哪裡。隨時可以離開，也可以只看想看的部分。" }
                 Column {                         // 一行一件事
                     visible: guide.stop !== null && guide.stop.more !== undefined
                     width: parent.width; spacing: 7
@@ -231,7 +241,7 @@ Item {
                 }
                 Item { width: 1; height: 2 }
                 Flow {                           // 章節：看到哪裡，也可以直接跳過去；視窗很矮時讓位給內容
-                    visible: guide.index >= 0 && guide.height >= 700
+                    visible: guide.index >= 0 && !guide.fresh && guide.height >= 700
                     width: parent.width; spacing: 4
                     Repeater {
                         model: guide.chapters
@@ -252,12 +262,13 @@ Item {
                     Btn { visible: guide.index < 0; text: "先不用"; kind: "text"; onClicked: guide.close() }
                     Row {
                         anchors.right: parent.right; spacing: 8
-                        Btn { visible: guide.index < 0; text: "看完整導覽"; kind: "tonal"; onClicked: { guide.shown = false; guide.wantsTour() } }
-                        Btn { visible: guide.index < 0; text: "帶我走一圈"; onClicked: guide.step(1) }
+                        Btn { visible: guide.index < 0 && !guide.fresh; text: "看完整導覽"; kind: "tonal"; onClicked: { guide.shown = false; guide.wantsTour() } }
+                        Btn { visible: guide.index < 0 && guide.fresh; text: "從頭走一圈"; kind: "tonal"; onClicked: guide.start() }
+                        Btn { visible: guide.index < 0; text: guide.fresh ? "看新的東西" : "帶我走一圈"; onClicked: guide.step(1) }
                         Btn { visible: guide.index >= 0 && !guide.last; text: "離開"; kind: "text"; onClicked: guide.close() }
                         Btn { visible: guide.index > 0; text: "上一步"; kind: "outlined"; onClicked: guide.step(-1) }
-                        Btn { visible: guide.index >= 0; text: !guide.last ? "下一步" : Backend.accounts.length > 0 ? "開始使用" : "連結第一個帳號"
-                            onClicked: { const add = guide.last && Backend.accounts.length === 0; guide.step(1); if (add) guide.win.ask(1, "add") } }
+                        Btn { visible: guide.index >= 0; text: !guide.last ? "下一步" : guide.win.welcoming ? "看排行榜" : Backend.accounts.length > 0 ? "開始使用" : "連結第一個帳號"
+                            onClicked: { const add = guide.last && !guide.win.welcoming && Backend.accounts.length === 0; guide.step(1); if (add) guide.win.ask(1, "add") } }
                     }
                 }
             }

@@ -76,7 +76,31 @@ Window {
     function openTour() { tour.open() }
     function openGuide(to) { guide.start(); if (to > 0) guide.go(to) }
     function pageItem(i) { const s = slots.itemAt(i); return s ? s.item : null }
-    function welcomed() { Backend.updateSetting("tourSeen", true); deskTimer.start() }
+    function welcomed() {
+        Backend.updateSetting("tourSeen", true)
+        if (welcoming && introStage < 2) { stageDone(2); return }
+        deskTimer.start()
+    }
+    function openIntro() { intro.play() }
+
+    // ───────── 更新後（或第一次使用）走一次：介紹影片 → 寵物導覽 → 排行榜面板 ─────────
+    // introStage 記走到哪裡：1 影片放過了、2 導覽看過了、3 全部走完。中途關掉程式，下次從那一步接著走
+    readonly property int introStage: Backend.settings.introStage || 0
+    property bool welcoming: false
+    readonly property bool covered: intro.shown || guide.shown || tour.shown || locked      // 已經有東西蓋在上面
+    function stageDone(n) { Backend.updateSetting("introStage", n); welcome.start() }
+    Timer {
+        id: welcome
+        interval: 700; repeat: true
+        onTriggered: {
+            if (!win.visible || win.visibility === Window.Minimized || win.covered || boardPanel.shown || news.shown) return      // 看得到視窗才開始
+            stop()
+            if (win.introStage < 1) intro.play()
+            else if (win.introStage < 2) guide.ask(Backend.settings.tourSeen === true)
+            else if (win.introStage < 3) boardPanel.show()
+            else { win.welcoming = false; deskTimer.start() }
+        }
+    }
     property bool big: false                         // 收起來之前是不是放大的；show() 會把放大的視窗變回小的，所以自己記
     onVisibilityChanged: (now) => { if (now === Window.Maximized || now === Window.Windowed) big = now === Window.Maximized }
     function showFull() {                            // 從寵物或系統匣叫出完整視窗
@@ -130,7 +154,8 @@ Window {
         page = page; lastPage = page                 // 之後只由導覽改變，不再跟著設定跑
         place()
         termOpen = Backend.settings.terminalAutoOpen === true
-        if (Backend.settings.tourSeen !== true) guide.ask()          // 第一次使用：問要寵物帶著走，還是自己看導覽
+        if (intro.wanted && introStage < 3) { welcoming = true; welcome.start() }
+        else if (Backend.settings.tourSeen !== true) guide.ask()          // 第一次使用：問要寵物帶著走，還是自己看導覽
         else deskTimer.start()
     }
     onClosing: function (close) {
@@ -159,7 +184,7 @@ Window {
     Connections {
         target: Updater
         function onToast(text) { win.toast(text) }
-        function onUpdated(from, to) { news.show(to) }
+        function onUpdated(from, to) { if (win.welcoming) boardPanel.version = to; else news.show(to) }      // 正在看影片或導覽：改放在排行榜面板的按鈕
         function onFound(v) { win.toastWith("有新版本 v" + v + "，到「設定、隱私與更新」就能更新", "system_update") }
     }
     Connections {
@@ -171,9 +196,9 @@ Window {
     }
 
     Binding { target: M3; property: "dock"; value: win.termOpen && !win.termSide ? drawer.height + 8 : 0 }
-    Shortcut { sequence: "F1"; enabled: !win.locked && !guide.shown; onActivated: tour.open() }
-    Shortcut { sequence: "Ctrl+K"; enabled: !win.locked && !guide.shown; onActivated: win.launcherOpen = !win.launcherOpen }
-    Shortcut { sequence: "Ctrl+`"; enabled: !win.locked && !guide.shown; onActivated: win.termOpen = !win.termOpen }
+    Shortcut { sequence: "F1"; enabled: !win.covered; onActivated: tour.open() }
+    Shortcut { sequence: "Ctrl+K"; enabled: !win.covered; onActivated: win.launcherOpen = !win.launcherOpen }
+    Shortcut { sequence: "Ctrl+`"; enabled: !win.covered; onActivated: win.termOpen = !win.termOpen }
     Shortcut { sequence: "Escape"; enabled: win.launcherOpen; onActivated: win.launcherOpen = false }
     Timer { id: toastTimer; interval: 2800; onTriggered: win.toastText = "" }
     // 程式開好之後在背景先編譯這些頁面，第一次點過去才不會頓一下（main.cpp 會讀）
@@ -232,7 +257,7 @@ Window {
         x: M3.edge; y: M3.top + 50 + M3.gap
         width: stage.width - 2 * M3.edge
         height: win.height - y - M3.bottom
-        active: win.page === browserPage && !launcher.visible && !news.visible && !win.locked && !tour.shown && !guide.shown && !topBar.menuOpen
+        active: win.page === browserPage && !launcher.visible && !news.visible && !boardPanel.visible && !intro.visible && !win.locked && !tour.shown && !guide.shown && !topBar.menuOpen
         property int lastCount: 0
         onCountChanged: {
             const added = count > lastCount
@@ -299,10 +324,17 @@ Window {
             Btn { text: "知道了"; onClicked: news.close() }
         }
     }
+    BoardPanel {
+        id: boardPanel
+        parent: overlay
+        onClosed: if (win.welcoming) win.stageDone(3)
+        onWantsPage: { win.go(9); close() }
+        onWantsNews: { const v = version; close(); news.show(v) }
+    }
     // 還沒有桌面捷徑：問一次要不要放。回答過就不再問，之後在「設定、工作區」都能改
     Timer { id: deskTimer; interval: 1500; repeat: true; onTriggered: {
         if (Backend.settings.desktopAsked === true || Shell.onDesktop) { stop(); return }
-        if (win.visible && !news.shown && !tour.shown && !guide.shown && !win.locked && !win.launcherOpen && overlay.children.every(function (d) { return d.shown !== true })) { stop(); desk.open() }
+        if (win.visible && !win.welcoming && !news.shown && !win.covered && !win.launcherOpen && overlay.children.every(function (d) { return d.shown !== true })) { stop(); desk.open() }
     } }
     Dialog {
         id: desk
@@ -365,6 +397,13 @@ Window {
         z: 200
         onFinished: win.welcomed()
         onWantsTour: tour.open()
+    }
+    Intro {
+        id: intro
+        win: win
+        anchors.fill: parent
+        z: 210
+        onDone: if (win.welcoming && win.introStage < 1) win.stageDone(1)
     }
     LockScreen { win: win; anchors.fill: parent; z: 300 }
     Caption { id: caption; win: win; z: 400; opacity: guide.shown ? 0.35 : 1 }        // 引導時變暗，免得看起來像在介紹它；照樣按得到

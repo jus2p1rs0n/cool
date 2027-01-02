@@ -14,9 +14,9 @@ Page {
     note: slim ? "" : "小遊戲的成績，跟網頁和 Discord 是同一份"
     actions: [
         Btn { text: Play.ranksBusy ? "讀取中…" : "重新整理"; icon: "refresh"; kind: "tonal"; enabled: !Play.ranksBusy; onClicked: Play.loadRanks(true) },
-        Btn { visible: !root.slim; text: "在瀏覽器打開"; icon: "open_in_new"; kind: "outlined"; onClicked: Play.openRanks() }
+        Btn { id: webBtn; visible: !root.slim; text: "在瀏覽器打開"; icon: "open_in_new"; kind: "outlined"; onClicked: Play.openRanks() }
     ]
-    spots: ({ tabs: tabs, table: table, detail: detail, mine: mine })
+    spots: ({ tabs: tabs, table: table, detail: detail, mine: mine, web: webBtn })
 
     Component.onCompleted: Play.loadRanks()
     onVisibleChanged: if (visible) Play.loadRanks()
@@ -50,6 +50,7 @@ Page {
         visible: root.petName(rec) !== ""
         species: visible ? rec.pet : ""
         fur: visible ? rec.color || "auto" : ""
+        art: "pixel"                                 // 別人用哪種畫風沒有記
     }
 
     Row {

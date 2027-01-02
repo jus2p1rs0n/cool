@@ -6,6 +6,7 @@ import "../../components"
 Column {
     id: page
     signal notify(string text)
+    function toHall() { Play.setMode(2); if (Play.state.joined) Play.resume(); else Play.host() }
     width: parent ? parent.width : 0
     spacing: M3.gapLg
 
@@ -28,6 +29,7 @@ Column {
         property var model: []
         property string current: ""
         property bool furs: false
+        property bool arts: false                 // 畫風：同一隻，不同畫法
         property int beat: 0
         signal picked(string id)
         signal wanted(string id, string label, int price)
@@ -39,8 +41,8 @@ Column {
                 id: tile
                 required property var modelData
                 readonly property bool on: tiles.current === modelData.id
-                readonly property bool sold: modelData.price > 0          // 還沒用積分換
-                function choose() { if (sold) tiles.wanted(modelData.id, modelData.label, modelData.price); else tiles.picked(modelData.id) }
+                readonly property bool sold: tiles.arts ? !modelData.open : modelData.price > 0          // 還沒解鎖、還沒用積分換
+                function choose() { if (sold) tiles.wanted(modelData.id, modelData.label, modelData.price || 0); else tiles.picked(modelData.id) }
                 width: Math.floor((tiles.width - (tiles.cols - 1) * tiles.spacing) / tiles.cols); height: 108
                 activeFocusOnTab: true
                 Keys.onSpacePressed: choose()
@@ -49,15 +51,16 @@ Column {
                 Rectangle { visible: !tile.on; anchors.fill: parent; radius: M3.rLg; color: M3.well }
                 PetView {
                     anchors.horizontalCenter: parent.horizontalCenter; y: 12; width: 80; height: 64
-                    species: tiles.furs ? "" : tile.modelData.id
-                    fur: tiles.furs ? tile.modelData.id : tile.on ? "" : "auto"
+                    species: tiles.furs || tiles.arts ? "" : tile.modelData.id
+                    fur: tiles.arts ? "" : tiles.furs ? tile.modelData.id : tile.on ? "" : "auto"
+                    art: tiles.arts ? tile.modelData.id : ""
                     opacity: tile.sold ? 0.45 : 1
                     action: hit.containsMouse && !M3.calm ? "walk" : "idle"
                     frame: hit.containsMouse && !M3.calm ? tiles.beat : 0
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 9
-                    text: tile.sold ? tile.modelData.label + " " + tile.modelData.price : tile.modelData.label
+                    text: tile.sold ? tile.modelData.label + " " + (tiles.arts ? star.cones + "/5" : tile.modelData.price) : tile.modelData.label
                     color: tile.on ? M3.accentInk : M3.ink; font.pixelSize: M3.tLabel; font.weight: Font.Bold
                 }
                 StateLayer { id: hit; anchors.fill: parent; radius: M3.rLg; onClicked: tile.choose() }
@@ -202,7 +205,8 @@ Column {
             x: 12; y: 12; width: parent.width - 24; height: 150; radius: M3.inner(M3.rXl, 12)
             gradient: Gradient { GradientStop { position: 0; color: M3.wash } GradientStop { position: 1; color: M3.alpha(M3.lite, M3.dark ? 0.34 : 0.42) } }
             readonly property real ground: height - 30
-            Rectangle {       // 影子跟著牠走，跳起來會變小
+            Rectangle {       // 影子跟著牠走，跳起來會變小；其他畫風自己有影子
+                visible: !star.fine
                 x: star.x + (star.width - width) / 2; y: stage.ground - height / 2 - 1
                 width: star.width * (0.78 - star.hop / 160); height: 10; radius: 5; color: M3.shade
             }
@@ -213,7 +217,8 @@ Column {
                 readonly property real reach: Math.max(0, stage.width - width - 48)
                 property real at: 0.5
                 readonly property bool strolling: page.act === "walk" && !glad && !M3.calm
-                width: 20 * page.px; height: 16 * page.px
+                readonly property bool fine: page.look.art !== "pixel"      // 其他畫風的圖比較高
+                width: (fine ? 25 : 20) * page.px; height: (fine ? 23 : 16) * page.px
                 x: 24 + reach * at; y: stage.ground - height - hop
                 action: glad ? "happy" : page.act === "walk" && M3.calm ? "idle" : page.act
                 frame: page.act === "sleep" ? Math.floor(page.beat / 3) : page.beat
@@ -266,6 +271,21 @@ Column {
                 title: "找不到牠？"; desc: "按一下，牠會從滑鼠的位置掉下來"; icon: "touch_app"
                 Btn { kind: "tonal"; text: "叫牠過來"; onClicked: Backend.callPet() }
             }
+        }
+    }
+
+    Block {
+        id: artBox
+        visible: star.arts.length > 1
+        title: "畫風"
+        desc: "同一隻寵物，換一種畫法。桌面、儀表板和小遊戲都會跟著換"
+        property bool hint: false
+        Tiles { arts: true; beat: page.beat; model: star.arts; current: page.look.art; onPicked: (id) => { artBox.hint = false; Backend.updateSetting("petStyle", id); jump.restart() } onWanted: artBox.hint = true }
+        Pref {
+            visible: artBox.hint && star.cones < 5
+            title: "玻璃寵物還沒解鎖"; icon: "pets"
+            desc: "到多人大廳，把北邊圍籬外的 5 支冰淇淋各點一次，14 隻就全部解鎖。已經點了 " + star.cones + " 支"
+            Btn { kind: "tonal"; text: "去大廳"; onClicked: page.toHall() }
         }
     }
 
