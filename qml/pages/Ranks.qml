@@ -40,8 +40,17 @@ Page {
     readonly property string gameName: { const r = rows.find(function (x) { return x.key === root.game }); return r ? r.name : "" }
     function of(key) { const d = have ? Play.ranks.data[board.col] : null; return d && d[key] ? d[key] : { count: 0, top: [], past: [] } }
     function score(key, n) { return board.col === "multi" ? "贏 " + n + " 場" : key === "all" ? "共 " + n + " " + board.unit : "第 " + n + " " + board.unit }
+    readonly property var petNames: ({ cat: "貓", dog: "狗", rabbit: "兔", fox: "狐狸", panda: "熊貓", penguin: "企鵝", chick: "小雞", slime: "史萊姆", owl: "貓頭鷹", frog: "青蛙", hamster: "倉鼠", turtle: "烏龜", unicorn: "獨角獸", dragon: "小龍" })
+    function petName(r) { return r && r.pet && petNames[r.pet] ? petNames[r.pet] : "" }      // 沒記到或不認得就是空的
     function isMe(r) { return Play.me.on === true && r !== undefined && r.tag === Play.me.tag && r.name === Play.me.name }
     readonly property var medal: ["#e0a100", "#8d99a6", "#b8703a"]
+
+    component RankPet: PetView {                     // 那局用的寵物；以前的成績沒有記，就不畫
+        property var rec
+        visible: root.petName(rec) !== ""
+        species: visible ? rec.pet : ""
+        fur: visible ? rec.color || "auto" : ""
+    }
 
     Row {
         id: tabs
@@ -113,9 +122,10 @@ Page {
                                     required property int index
                                     readonly property var p: tr.d.top[index]
                                     width: table.cell; height: 50
+                                    RankPet { id: tp; rec: td.p; width: 30; height: 24; anchors.verticalCenter: parent.verticalCenter }
                                     Text { visible: !td.p; anchors.verticalCenter: parent.verticalCenter; text: "還沒有"; color: M3.alpha(M3.dim, 0.55); font.pixelSize: M3.tLabel }
                                     Column {
-                                        visible: td.p !== undefined; width: parent.width - 8; anchors.verticalCenter: parent.verticalCenter; spacing: 1
+                                        visible: td.p !== undefined; x: tp.visible ? 33 : 0; width: parent.width - 8 - x; anchors.verticalCenter: parent.verticalCenter; spacing: 1
                                         Text { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: td.p ? td.p.name : ""; color: root.isMe(td.p) ? M3.accent : M3.ink; font.pixelSize: M3.tBody; font.weight: Font.Bold }
                                         Text { width: parent.width; elide: Text.ElideRight; text: td.p ? root.score(tr.r.key, td.p.n) : ""; color: M3.dim; font.pixelSize: M3.tMicro }
                                     }
@@ -148,26 +158,28 @@ Page {
                         id: stand
                         visible: root.cur.top.length > 0
                         anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-                        height: 226
+                        height: root.cur.top.slice(0, 3).some(function (r) { return root.petName(r) !== "" }) ? 272 : 226
                         Repeater {
                             model: [1, 0, 2]                       // 第二、第一、第三
                             delegate: Item {
                                 id: pod
                                 required property int modelData
                                 readonly property var p: root.cur.top[modelData]
+                                readonly property int tall: [158, 122, 92][modelData]
                                 width: Math.min(118, (dcol.width - 24) / 3); height: stand.height
                                 Item {
-                                    anchors.bottom: parent.bottom; width: parent.width; height: [158, 122, 92][pod.modelData]
+                                    anchors.bottom: parent.bottom; width: parent.width; height: pod.tall
                                     opacity: pod.p ? 1 : 0.4
                                     Milk { anchors.fill: parent; radius: M3.rXl; fill: pod.modelData === 0 && pod.p ? M3.dropA : M3.well; fill2: pod.modelData === 0 && pod.p ? M3.dropB : M3.well; lift: pod.modelData === 0 && pod.p ? 10 : 0 }
                                     Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 14; width: 38; height: 38; radius: 19; color: root.medal[pod.modelData]; Text { anchors.centerIn: parent; text: pod.modelData + 1; color: "#ffffff"; font.pixelSize: 20; font.weight: Font.Bold } }
                                     Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 13; text: pod.p ? root.score(root.game, pod.p.n) : "等你來"; color: pod.modelData === 0 && pod.p ? M3.accentInk : M3.ink; font.pixelSize: M3.tLabel; font.weight: Font.Bold }
                                 }
+                                RankPet { id: pp; rec: pod.p; anchors.horizontalCenter: parent.horizontalCenter; y: pod.height - pod.tall - height + 3; width: 80; height: 64 }
                                 Column {
                                     visible: pod.p !== undefined
-                                    y: pod.height - [158, 122, 92][pod.modelData] - height - 8; width: parent.width
+                                    y: pod.height - pod.tall - height - (pp.visible ? 64 : 8); width: parent.width
                                     Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: pod.p ? pod.p.name : ""; color: root.isMe(pod.p) ? M3.accent : M3.ink; font.pixelSize: M3.tBodyLg; font.weight: Font.Bold }
-                                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: pod.p ? pod.p.tag : ""; color: M3.dim; font.pixelSize: M3.tMicro }
+                                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: pod.p ? pod.p.tag + (root.petName(pod.p) ? " · " + root.petName(pod.p) : "") : ""; color: M3.dim; font.pixelSize: M3.tMicro }
                                 }
                             }
                         }
@@ -181,7 +193,8 @@ Page {
                             readonly property var p: root.cur.top[index + 3] || ({ name: "", tag: "", n: 0 })
                             width: dcol.width; height: 36
                             Text { x: 4; width: 26; anchors.verticalCenter: parent.verticalCenter; text: more.index + 4; color: M3.dim; font.pixelSize: M3.tBody; font.weight: Font.Bold }
-                            Text { x: 36; width: parent.width - 36 - ms.width - 10; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: more.p.name + " " + more.p.tag; color: root.isMe(more.p) ? M3.accent : M3.ink; font.pixelSize: M3.tBody }
+                            RankPet { id: mp; rec: more.p; x: 32; width: 30; height: 24; anchors.verticalCenter: parent.verticalCenter }
+                            Text { x: mp.visible ? 68 : 36; width: parent.width - x - ms.width - 10; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: more.p.name + " " + more.p.tag; color: root.isMe(more.p) ? M3.accent : M3.ink; font.pixelSize: M3.tBody }
                             Text { id: ms; anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; text: root.score(root.game, more.p.n); color: M3.ink; font.pixelSize: M3.tLabel; font.weight: Font.Bold }
                         }
                     }
@@ -193,7 +206,8 @@ Page {
                             required property var modelData
                             width: dcol.width; height: 32
                             Text { x: 4; width: 92; anchors.verticalCenter: parent.verticalCenter; text: Qt.formatDate(new Date(was.modelData.at), "yyyy/M/d"); color: M3.dim; font.pixelSize: M3.tLabel }
-                            Text { x: 100; width: parent.width - 100 - ws.width - 10; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: was.modelData.name + " " + was.modelData.tag; color: M3.ink; font.pixelSize: M3.tLabel }
+                            RankPet { id: wp; rec: was.modelData; x: 94; width: 30; height: 24; anchors.verticalCenter: parent.verticalCenter }
+                            Text { x: wp.visible ? 128 : 100; width: parent.width - x - ws.width - 10; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; textFormat: Text.PlainText; text: was.modelData.name + " " + was.modelData.tag; color: M3.ink; font.pixelSize: M3.tLabel }
                             Text { id: ws; anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; text: root.score(root.game, was.modelData.n); color: M3.ink; font.pixelSize: M3.tLabel }
                         }
                     }
@@ -210,8 +224,8 @@ Page {
                     SectionTitle { title: Play.me.on ? "你已經參加了" : "要不要參加" }
                     Text {
                         width: parent.width; wrapMode: Text.WordWrap; lineHeight: 1.35; color: M3.dim; font.pixelSize: M3.tLabel
-                        text: Play.me.on ? "你顯示的名字是「" + Play.me.name + " " + Play.me.tag + "」，有進步時會自動更新。退出會把你的成績從榜上刪掉，包括曾經的第一名。"
-                            : "參加後，寵物的名字「" + Play.me.name + "」會出現在這裡、網頁和 Discord。只送出寵物名字、過到第幾關、打贏第幾級、多人贏過幾場和一個隨機編號，不會送出帳號或學習資料。拿過第一名會留下紀錄，隨時可以退出。"
+                        text: Play.me.on ? "你顯示的名字是「" + Play.me.name + " " + Play.me.tag + "」，有進步時會自動更新，旁邊會放上那局用的寵物。退出會把你的成績從榜上刪掉，包括曾經的第一名。"
+                            : "參加後，寵物的名字「" + Play.me.name + "」會出現在這裡、網頁和 Discord。只送出寵物名字、過到第幾關、打贏第幾級、多人贏過幾場、那局用的寵物和一個隨機編號，不會送出帳號或學習資料。拿過第一名會留下紀錄，隨時可以退出。"
                     }
                     Text { visible: text !== ""; width: parent.width; wrapMode: Text.WordWrap; text: Play.me.status; color: M3.accent; font.pixelSize: M3.tLabel }
                     Row {
