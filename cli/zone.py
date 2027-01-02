@@ -12,6 +12,7 @@ from .ui import note, status_line
 
 SITE = re.compile(r"(^|\.)coolenglish\.edu\.tw$")
 RETRY = 6 * 3600          # 自動續登失敗後，隔這麼久才再自動試，免得每次查時數都開一次瀏覽器
+BUSY = 120                # 別的視窗正在續登時，最多等它這麼久（秒）
 
 
 def read_cookies(path) -> list[dict]:
@@ -70,6 +71,8 @@ def renew(context, email: str, cookie_path, ask: bool = False) -> bool:
                 ok = _wait_for_login(page)
         if ok:
             save_netscape_cookies([c for c in context.cookies() if SITE.search(c["domain"].lstrip("."))], cookie_path)
+            from .accounts import AccountManager
+            AccountManager().mark_login(email)      # 桌面程式看到登入時間變新，才會收下這份新的 Cookie
     except Exception as exc:
         ok = False
         note("WARN", f"自動續登沒有完成：{str(exc).splitlines()[0][:120]}")
@@ -87,6 +90,51 @@ def _failed_mark(email: str):
     return profile_path(email) / "renew-failed"
 
 
+def _claim(email: str) -> bool:
+    """登記「正在續登」。已經有別的視窗在續登就回傳 False；太舊的登記是意外中斷留下的，直接接手。"""
+    mark = profile_path(email) / "renewing"
+    for _ in range(2):
+        try:
+            mark.open("x").close()
+            return True
+        except FileExistsError:
+            try:
+                if time.time() - mark.stat().st_mtime < BUSY:
+                    return False
+                mark.unlink(missing_ok=True)
+            except OSError:
+                pass
+        except OSError:
+            return True
+    return False
+
+
+def _release(email: str) -> None:
+    try:
+        (profile_path(email) / "renewing").unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def _stamp(path) -> int:
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return 0
+
+
+def _wait_for_other(email: str, cookie_path, before: int) -> bool:
+    """別的視窗正在續登同一個帳號：等它做完，直接用它拿到的 Cookie。"""
+    note("INFO", "另一個視窗正在續登這個帳號，等它完成就接著用")
+    mark, until = profile_path(email) / "renewing", time.monotonic() + BUSY
+    while mark.exists() and time.monotonic() < until:
+        time.sleep(0.5)
+    if _stamp(cookie_path) != before:
+        return True
+    note("WARN", "另一個視窗沒有續登成功")
+    return False
+
+
 def renew_quietly(email: str, cookie_path) -> bool:
     """不開視窗續登一次，給查時數、檢查連結用。沒有專屬環境，或剛失敗過就不試。"""
     if not _cfg.get("login.keep_profile") or not profile_path(email).is_dir():
@@ -95,9 +143,13 @@ def renew_quietly(email: str, cookie_path) -> bool:
     try:
         failed = mark.stat().st_mtime
         if time.time() - failed < RETRY and cookie_path.stat().st_mtime < failed:
+            note("INFO", "不久前自動續登沒有成功，這次先不試")
             return False
     except OSError:
         pass
+    before = _stamp(cookie_path)
+    if not _claim(email):
+        return _wait_for_other(email, cookie_path, before)
     ok = tried = False
     try:
         with playwright_session() as playwright:
@@ -106,10 +158,14 @@ def renew_quietly(email: str, cookie_path) -> bool:
                 if kept:                        # 環境正被別的視窗用著，這次開到的是空的，試了也沒用
                     tried = True
                     ok = renew(context, email, cookie_path)
+                else:
+                    note("NOTICE", "這個帳號的登入或課程視窗還開著，沒辦法在背景續登；關掉那個視窗再試一次就好")
             finally:
                 browser.close()
     except Exception as exc:
         note("WARN", f"自動續登沒有完成：{str(exc).splitlines()[0][:120]}")
+    finally:
+        _release(email)
     try:
         if ok:
             mark.unlink(missing_ok=True)

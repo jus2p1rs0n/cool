@@ -191,11 +191,11 @@ makeStyle('glass', '玻璃', 0, GLASS, gg);
 const sheet = new Sheet(); let now = null, each = 0;
 function styles() { return Object.keys(STYLES).concat(typeof FUR === 'undefined' ? [] : ['fur']).join(); }
 function begin(kind, style, color, act) {
-  const few = act.slice(-1) === '~'; if (few) act = act.slice(0, -1);      // 有 ~：只要幾格，給遊戲用（走路 4 格，其他 2 格）
+  const few = act.slice(-1) === '~'; if (few) act = act.slice(0, -1);      // 有 ~：只要幾格，給遊戲用（走路 8 格，其他 2 格）
   const p = new Pet(kind, S.sp[kind].c[color] || S.sp[kind].c.auto, { q: 1, skin: color }), pose = act === 'blink' || act === 'still' ? 'idle' : act, T = TAU / (p.S.pace || 9);
   p.state = pose; for (const k in p.a) p.a[k] = k === pose ? 1 : 0;
   let n = 14, ms = 80; if (pose === 'walk') { n = Math.max(6, Math.min(18, Math.round(T / .07))); ms = T * 1000 / n; } else if (pose === 'happy' || pose === 'dizzy') ms = 60; if (act === 'blink' || act === 'still') n = 1;
-  if (few && n > 1) { n = pose === 'walk' ? 4 : 2; ms = pose === 'walk' ? T * 250 : pose === 'happy' || pose === 'dizzy' ? 220 : 700; }
+  if (few && n > 1) { n = pose === 'walk' ? 8 : 2; ms = pose === 'walk' ? T * 125 : pose === 'happy' || pose === 'dizzy' ? 220 : 700; }
   now = { p, style, n, blink: act === 'blink' ? 1 : 0 }; each = ms / 1000; go(pose === 'walk' ? T * 2 : .8); return [n, ms, pose === 'walk' ? 0 : 1];
 }
 function go(s) { const p = now.p; while (s > 1e-6) { const d = Math.min(s, 1 / 60); p.nb = 9; p.update(d); p.blink = now.blink; s -= d; } }

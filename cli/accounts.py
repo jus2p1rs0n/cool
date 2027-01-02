@@ -96,6 +96,13 @@ class AccountManager:
                 return a
         return None
 
+    def mark_login(self, email: str) -> None:
+        """自動續登成功：只更新登入時間，其他資料不動。"""
+        acc = self.find(email)
+        if acc:
+            acc["last_login"] = datetime.now().isoformat(timespec="seconds")
+            self._save()
+
     def add_or_update(self, email: str, cookie_file: Path, name: str | None = None, password: str | None = None, user_id: str | None = None):
         email = email.strip()
         default_name = email.split("@")[0] if "@" in email else email

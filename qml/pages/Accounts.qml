@@ -178,7 +178,7 @@ Page {
                         Row {
                             id: btns
                             anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 0
-                            IconBtn { icon: "sync"; tip: "檢查登入還有沒有效"; size: 38; iconSize: 19; onClicked: Backend.checkCookie(row.modelData) }
+                            IconBtn { icon: "sync"; tip: "檢查登入還有沒有效，過期會自動續登"; size: 38; iconSize: 19; onClicked: Backend.checkCookie(row.modelData) }
                             IconBtn { icon: "edit"; tip: "重新命名"; size: 38; iconSize: 19; onClicked: { root.renameTarget = row.modelData; renameField.text = row.a.name; renameDlg.open(); renameField.forceInput() } }
                             IconBtn { icon: "delete"; tip: "移除帳號"; size: 38; iconSize: 19; danger: true; onClicked: root.askRemove(row.modelData) }
                         }
